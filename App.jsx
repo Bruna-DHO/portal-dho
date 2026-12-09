@@ -172,7 +172,7 @@ function App() {
     { key: "iniciativas", label: "Iniciativas", icon: navIcon("iniciativas", "folder-kanban") },
     { key: "atividades", label: "Atividades", icon: navIcon("atividades", "calendar-days") },
     { key: "atendimentos", label: "Atendimentos", icon: navIcon("atendimentos", "headset") },
-    { key: "canais", label: "Canais", icon: navIcon("canais", "radio") },
+    { key: "canais", label: "Indicadores", icon: navIcon("canais", "chart-column") },
     ...(isGestao ? [{ key: "usuarios", label: "Usuários", icon: navIcon("usuarios", "users") }] : []),
     { key: "report", label: "Report", icon: navIcon("report", "file-text") },
   ];

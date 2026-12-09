@@ -45,7 +45,7 @@ function monthGrid(ref) {
 
 /* ===== Configuração do DHO (Fase 5) — nomes idênticos aos cadastrados em Usuários ===== */
 const LORENA = "Lorena Meneli";
-const BRUNA = "Bruna Padua";
+const BRUNA = "Bruna Pádua";
 const GABRIEL = "Gabriel Pereira Melo";
 const JULIANA = "Juliana Barcelos";
 const APROVADOR1 = LORENA, APROVADOR2 = ""; // só uma aprovadora por enquanto; preencha APROVADOR2 se surgir a segunda
