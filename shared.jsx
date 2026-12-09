@@ -394,13 +394,15 @@ function gerarExemplo() {
     ],
     ausencias: [],
     canais: {
-      podcast: { mensal: [{ mes: mes(-2), inscritos: 180, views: 13900, tempoMedio: "10min10s" }, { mes: mes(-1), inscritos: 197, views: 15200, tempoMedio: "10min34s" }], episodios: [{ ep: 204, entrevistado: "Layana Zacche", pub: rel(-30), views: 17300, viewsPlat: 900, imp: 12000 }, { ep: 205, entrevistado: "Bruno Guedes", pub: rel(-12), views: 2400, viewsPlat: 310, imp: 8500 }] },
-      revista: { edicoes: [{ edicao: "Ed. 42", pub: rel(-40), acessos: 3200 }, { edicao: "Ed. 43", pub: rel(-8), acessos: 2100 }] },
-      instagram: { mensal: [{ mes: mes(-2), seguidores: 77800, alcance: 25100, impressoes: 61000, engajamento: 5.1 }, { mes: mes(-1), seguidores: 78500, alcance: 27900, impressoes: 64000, engajamento: 5.4 }] },
-      linkedin: { mensal: [{ mes: mes(-2), seguidores: 66100, visitantes: 16400, engajamento: 6.0 }, { mes: mes(-1), seguidores: 67500, visitantes: 17700, engajamento: 6.3 }] },
+      treinamentos: [
+        { data: rel(-40), nome: "Integração de novos colaboradores", participantes: 18 },
+        { data: rel(-33), nome: "Boas-vindas à Liderança · encontro 1", participantes: 12 },
+        { data: rel(-12), nome: "Treinamento de atendimento", participantes: 35 },
+        { data: rel(-5), nome: "Integração de novos colaboradores", participantes: 22 },
+      ],
     },
   };
 }
-const CANAIS_VAZIO = { podcast: { mensal: [], episodios: [] }, revista: { edicoes: [] }, news: { edicoes: [] }, instagram: { mensal: [] }, linkedin: { mensal: [] } };
+const CANAIS_VAZIO = { treinamentos: [] };
 
 window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };

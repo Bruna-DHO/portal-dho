@@ -104,16 +104,20 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
           </Card>
         )}
 
-        {canais && (
-          <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", padding: "16px 18px 0" }}>Canais de comunicação no período</div>
-            <div style={{ display: "flex", gap: 20, padding: "14px 18px", flexWrap: "wrap" }}>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.podcast.seguidores}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>inscritos podcast</div></div>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.instagram.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores Instagram</div></div>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.linkedin.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores LinkedIn</div></div>
-            </div>
-          </Card>
-        )}
+        {canais && (() => {
+          const tr = (canais.treinamentos || []).filter((t) => (!fDe || t.data >= fDe) && (!fAte || t.data <= fAte));
+          const part = tr.reduce((s, t) => s + (Number(t.participantes) || 0), 0);
+          return (
+            <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", padding: "16px 18px 0" }}>Indicadores do DHO no período</div>
+              <div style={{ display: "flex", gap: 20, padding: "14px 18px", flexWrap: "wrap" }}>
+                <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--blue-dark)" }}>{tr.length.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>treinamentos realizados</div></div>
+                <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{part.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>participantes</div></div>
+                <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--orange)" }}>{tr.length ? Math.round(part / tr.length).toLocaleString("pt-BR") : "—"}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>média por treinamento</div></div>
+              </div>
+            </Card>
+          );
+        })()}
 
         <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", marginBottom: 10 }}>Cronograma por projeto</div>
         {projetos.map((p) => {

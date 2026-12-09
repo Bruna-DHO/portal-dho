@@ -180,7 +180,7 @@ function App() {
   const reportLanc = ativs.filter((a) => a.kind === "eta" || a.kind === "lan").map((a) => ({ id: a.id, ini: a.iniId, titulo: a.titulo, resp: a.resp, cx: a.cx, vol: 1, dataPub: a.e, prazo: a.e, entrega: P.concluido(a.status) ? a.e : "", status: a.statusView }));
   const reportTarefas = ativs.filter((a) => a.kind === "tar").map((a) => ({ ...a.raw, cx: a.cx, status: a.statusView, nivel: 1 }));
   const ultimo = (arr, k) => { const v = (arr || []).slice().sort((a, b) => (a.mes || "").localeCompare(b.mes || "")).pop(); return v ? Number(v[k]) || 0 : 0; };
-  const canaisResumo = { podcast: { seguidores: ultimo(canais.podcast.mensal, "inscritos") }, instagram: { seguidores: ultimo(canais.instagram.mensal, "seguidores") }, linkedin: { seguidores: ultimo(canais.linkedin.mensal, "seguidores") } };
+  const canaisResumo = { treinamentos: (canais && canais.treinamentos) || [] };
   const usersAtivos = users.filter((u) => u.ativo !== false);
   const common = { inis, ativs, users: usersAtivos, user, iniById, abrirAtiv: setDetalheKey, patchAtiv, ausencias, setAusencias, abrirAusencias: () => setAusModal(true) };
 
@@ -195,7 +195,7 @@ function App() {
         {view === "atividades" && <window.Atividades {...common} tarefas={tarefas} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} marcos={marcos} setMarcos={setMarcos} />}
         {view === "cronograma" && <window.Cronograma {...common} selIni={selIni || (inis[0] || {}).id} setSelIni={setSelIni} tarefas={tarefas} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} onBack={() => setView(prevView)} />}
         {view === "atendimentos" && <window.Atendimentos {...common} chamados={chamados} setChamados={setChamados} setInis={setInis} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} onAbrirIni={onOpen} respAtual={respAtual} isGestao={isGestao} isAdmin={isAdmin} foco={chamadoFoco} setFoco={setChamadoFoco} />}
-        {view === "canais" && <window.Canais canais={canais} setCanais={setCanais} />}
+        {view === "canais" && <window.Canais canais={canais} setCanais={setCanais} leitura={leitura} />}
         {view === "usuarios" && <window.Usuarios users={users} setUsers={setUsers} />}
         {view === "usuarios" && isAdmin && (
           <div style={{ marginTop: 18, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, color: "var(--slate)" }}>
