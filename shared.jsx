@@ -1,4 +1,4 @@
-/* Shared data model, helpers and cross-screen components for the Portal CI UI kit. */
+/* Shared data model, helpers and cross-screen components for the Portal DHO. */
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoLocal = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const TODAY = isoLocal(new Date());
@@ -10,7 +10,7 @@ const CATEGORIAS = [
   { v: "G", nome: "Estratégico", def: "Envolve analítico aprofundado e tomada de decisão de quem executa. O resultado depende diretamente do julgamento e da experiência do profissional.", ex: "Negociação de contratos estratégicos; definição de políticas e processos; análise de risco" },
 ];
 const catLabel = (c) => { const x = CATEGORIAS.find((k) => k.v === c); return x ? `${x.v} · ${x.nome}` : "—"; };
-const NAT_LABEL = { Projeto: "Projeto", Produto: "Produção", Processo: "Processo", Atendimento: "Atendimento" };
+const NAT_LABEL = { Projeto: "Projeto", Programa: "Programa", Processo: "Processo", Atendimento: "Atendimento" };
 const STATUS_ATV = ["Não iniciado", "Em andamento", "Aguardando terceiro", "Concluído", "Atrasado"];
 const URGENCIAS = [["Baixa", "Sem pressa"], ["Média", "Tem data, mas há margem"], ["Alta", "Preciso em poucos dias"], ["Urgente", "Impacta algo imediato"]];
 const URG_COLOR = { Baixa: "var(--slate)", "Média": "var(--info)", Alta: "var(--orange)", Urgente: "var(--danger)" };
@@ -93,7 +93,7 @@ function todasAtividades({ inis, tarefas, ciclos, chamados, lanc }) {
   const ini = (id) => inis.find((i) => i.id === id) || {};
   const out = [];
   (tarefas || []).forEach((t) => out.push({ key: "tar:" + t.id, kind: "tar", grupoId: t.ini, id: t.id, iniId: t.ini, titulo: t.nome, grupo: ini(t.ini).nome, sub: "", resp: t.resp, s: t.s, e: t.e || t.s, status: t.status, nat: "Projeto", cx: t.cx || "P", raw: t }));
-  (ciclos || []).forEach((c) => (c.etapas || []).forEach((e) => out.push({ key: "eta:" + c.id + ":" + e.id, kind: "eta", grupoId: c.id, id: e.id, cicloId: c.id, iniId: c.ini, titulo: e.nome, grupo: ini(c.ini).nome, sub: "Ciclo " + c.ciclo, resp: e.resp, s: e.s, e: e.e || e.s, status: e.status, nat: ini(c.ini).natureza || "Produto", cx: e.cx || "P", raw: e })));
+  (ciclos || []).forEach((c) => (c.etapas || []).forEach((e) => out.push({ key: "eta:" + c.id + ":" + e.id, kind: "eta", grupoId: c.id, id: e.id, cicloId: c.id, iniId: c.ini, titulo: e.nome, grupo: ini(c.ini).nome, sub: "Ciclo " + c.ciclo, resp: e.resp, s: e.s, e: e.e || e.s, status: e.status, nat: ini(c.ini).natureza || "Programa", cx: e.cx || "P", raw: e })));
   (chamados || []).forEach((c) => (c.atividades || []).forEach((a) => out.push({ key: "cha:" + c.id + ":" + a.id, kind: "cha", grupoId: c.id, id: a.id, chamadoId: c.id, iniId: null, titulo: a.nome, grupo: "Atendimento " + c.id, sub: c.assunto, resp: a.resp, s: a.s, e: a.e || a.s, status: a.status, nat: "Atendimento", cx: a.cx || "P", raw: a })));
   (lanc || []).forEach((l) => { const s = l.pedido || l.dataPub || l.prazo; out.push({ key: "lan:" + l.id, kind: "lan", grupoId: l.ini, id: l.id, iniId: l.ini, titulo: l.titulo, grupo: ini(l.ini).nome, sub: "", resp: l.resp, s, e: l.prazo || l.dataPub || s, status: l.status, nat: ini(l.ini).natureza || "Processo", cx: l.cx || "P", raw: l }); });
   const byGroup = {};
@@ -129,7 +129,7 @@ const confirmaResp = (ausencias, nome, s, e) => { const a = nome && ausenteEm(au
 const ausenciaAtiva = (ausencias, nome, data) => (ausencias || []).find((a) => a.nome === nome && inRange(data || TODAY, a.de, a.ate));
 const seqDe = (id, p) => { const m = new RegExp("^" + p + "(\\d+)").exec(String(id)); return m ? parseInt(m[1], 10) : 0; };
 const nextIniId = (inis) => "IN" + String(inis.reduce((m, i) => Math.max(m, seqDe(i.id, "IN")), 0) + 1).padStart(2, "0") + "-" + rnd(2);
-const FORMATOS = [["Atendimento", "Pontual", "Fica só em Atendimentos — entrega única."], ["Projeto", "Projeto", "Tem começo, meio e fim — vira um cronograma."], ["Produto", "Produção", "Vai se repetir em ciclos/edições."], ["Processo", "Processo", "Vira uma rotina da equipe."]];
+const FORMATOS = [["Atendimento", "Pontual", "Fica só em Atendimentos — entrega única."], ["Projeto", "Projeto", "Tem começo, meio e fim — vira um cronograma."], ["Programa", "Programa", "Vai se repetir em ciclos (turmas, edições, meses)."], ["Processo", "Processo", "Vira uma rotina da equipe."]];
 const nextChamadoId = (chamados) => "AT" + String(chamados.reduce((m, c) => Math.max(m, seqDe(c.id, "AT")), 0) + 1).padStart(4, "0") + "-" + rnd(2);
 const linkChamado = (token) => new URL("chamado.html" + (token ? "?c=" + token : ""), location.href).href;
 function waLink(phone, msg) {
@@ -354,42 +354,42 @@ function gerarExemplo() {
   const mes = (n) => { const d = D(TODAY); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
   return {
     inis: [
-      { id: "IN01", nome: "Podcast Nosso Legado", natureza: "Produto", origem: "Própria", area: "", resp: ANDRE, status: "Ativo" },
-      { id: "IN02", nome: "Revista Na Direção", natureza: "Produto", origem: "Própria", area: "", resp: SARAH, status: "Ativo" },
-      { id: "IN03", nome: "Ação 3x", natureza: "Produto", origem: "Própria", area: "", resp: SARAH, status: "Ativo" },
-      { id: "IN04", nome: "GAB 80 anos", natureza: "Projeto", origem: "Própria", area: "", resp: MICHELE, status: "Em andamento", ini: rel(-50), fim: rel(25) },
-      { id: "IN05", nome: "Educa+ Finanças", natureza: "Projeto", origem: "Outra área", area: "DHO · Pessoas e Cultura", resp: ANDRE, status: "Em andamento", ini: rel(-10), fim: rel(30) },
-      { id: "IN06", nome: "Atualização de grupos de e-mail", natureza: "Processo", origem: "Própria", area: "", resp: SARAH, status: "Ativo" },
+      { id: "IN01", nome: "Programa de Trainee", natureza: "Programa", origem: "Própria", area: "", resp: ANDRE, status: "Ativo", objetivo: "Formar futuros líderes, com uma turma por ano." },
+      { id: "IN02", nome: "Programa de Integração", natureza: "Programa", origem: "Própria", area: "", resp: SARAH, status: "Ativo", objetivo: "Receber os novos colaboradores do mês." },
+      { id: "IN03", nome: "Treinamentos de Liderança", natureza: "Programa", origem: "Própria", area: "", resp: SARAH, status: "Ativo", objetivo: "Desenvolver gestores em encontros trimestrais." },
+      { id: "IN04", nome: "Implantação da avaliação de desempenho 2027", natureza: "Projeto", origem: "Própria", area: "", resp: MICHELE, status: "Em andamento", ini: rel(-50), fim: rel(25) },
+      { id: "IN05", nome: "Educa+ Finanças", natureza: "Projeto", origem: "Outra área", area: "Comercial", resp: ANDRE, status: "Em andamento", ini: rel(-10), fim: rel(30) },
+      { id: "IN06", nome: "Emissão de certificados", natureza: "Processo", origem: "Própria", area: "", resp: SARAH, status: "Ativo" },
     ],
     tarefas: [
-      { id: "T1", ini: "IN04", nome: "Briefing criativo", resp: SARAH, s: rel(-45), e: rel(-38), status: "Concluído", cx: "M" },
-      { id: "T2", ini: "IN04", nome: "Vídeo institucional", resp: ANDRE, s: rel(-20), e: rel(-2), status: "Em andamento", cx: "G", dependeDe: "T1" },
-      { id: "T3", ini: "IN04", nome: "Contratar coffee break", resp: SARAH, s: rel(1), e: rel(3), status: "Não iniciado", cx: "P", nova: true, aceita: false, criadoPor: MICHELE, criadoTs: Date.now() - 3600000 },
-      { id: "T4", ini: "IN04", nome: "Roteiro do evento", resp: MICHELE, s: rel(5), e: rel(12), status: "Não iniciado", cx: "G", dependeDe: "T2" },
+      { id: "T1", ini: "IN04", nome: "Definir competências avaliadas", resp: SARAH, s: rel(-45), e: rel(-38), status: "Concluído", cx: "M" },
+      { id: "T2", ini: "IN04", nome: "Validar o modelo com a diretoria", resp: ANDRE, s: rel(-20), e: rel(-2), status: "Em andamento", cx: "G", dependeDe: "T1" },
+      { id: "T3", ini: "IN04", nome: "Reservar sala para o treinamento de gestores", resp: SARAH, s: rel(1), e: rel(3), status: "Não iniciado", cx: "P", nova: true, aceita: false, criadoPor: MICHELE, criadoTs: Date.now() - 3600000 },
+      { id: "T4", ini: "IN04", nome: "Treinar gestores no novo modelo", resp: MICHELE, s: rel(5), e: rel(12), status: "Não iniciado", cx: "G", dependeDe: "T2" },
       { id: "T5", ini: "IN05", nome: "Trilha de conteúdo", resp: ANDRE, s: rel(-5), e: rel(8), status: "Em andamento", cx: "M" },
     ],
     ciclos: [
-      { id: "CI01", ini: "IN01", ciclo: "24º/2026", etapas: [
-        { id: "E1", nome: "Pauta", resp: SARAH, s: rel(-6), e: rel(-4), status: "Concluído", cx: "G" },
-        { id: "E2", nome: "Gravação", resp: ANDRE, s: rel(0), e: rel(0), status: "Em andamento", dependeDe: "E1", cx: "M" },
-        { id: "E3", nome: "Edição", resp: ANDRE, s: rel(1), e: rel(4), status: "Não iniciado", dependeDe: "E2", precisaAprovacao: true, aprovacao: { status: "Aguardando", enviadoPor: ANDRE, enviadoEm: agora(), ts: Date.now() - 7200000, votos: {} } },
-        { id: "E4", nome: "Publicação", resp: ANDRE, s: rel(6), e: rel(6), status: "Não iniciado", dependeDe: "E3" },
+      { id: "CI01", ini: "IN01", ciclo: "Turma 2026", etapas: [
+        { id: "E1", nome: "Planejamento", resp: SARAH, s: rel(-6), e: rel(-4), status: "Concluído", cx: "G" },
+        { id: "E2", nome: "Convocação dos trainees", resp: ANDRE, s: rel(0), e: rel(0), status: "Em andamento", dependeDe: "E1", cx: "M" },
+        { id: "E3", nome: "Execução do módulo 1", resp: ANDRE, s: rel(1), e: rel(4), status: "Não iniciado", dependeDe: "E2", precisaAprovacao: true, aprovacao: { status: "Aguardando", enviadoPor: ANDRE, enviadoEm: agora(), ts: Date.now() - 7200000, votos: {} } },
+        { id: "E4", nome: "Avaliação de reação", resp: ANDRE, s: rel(6), e: rel(6), status: "Não iniciado", dependeDe: "E3" },
       ] },
       { id: "CI02", ini: "IN06", ciclo: mes(0), etapas: [
-        { id: "E5", nome: "Aguardar relatório de ativos", resp: SARAH, s: rel(-2), e: rel(1), status: "Aguardando terceiro", cx: "P" },
-        { id: "E6", nome: "Atualizar grupos das diretorias", resp: SARAH, s: rel(2), e: rel(3), status: "Não iniciado", dependeDe: "E5", cx: "P" },
+        { id: "E5", nome: "Receber listas de presença", resp: SARAH, s: rel(-2), e: rel(1), status: "Aguardando terceiro", cx: "P" },
+        { id: "E6", nome: "Emitir e enviar certificados", resp: SARAH, s: rel(2), e: rel(3), status: "Não iniciado", dependeDe: "E5", cx: "P" },
       ] },
     ],
     chamados: [
-      { id: "AT0001", token: novoToken(), area: "Vitória Motors", tipo: "Vídeo", urgencia: "Alta", prazo: "", assunto: "Gravação de vídeo — Ação 3x", descricao: "Precisamos gravar um vídeo curto com a equipe de vendas para a próxima edição da Ação 3x.", whatsapp: "(27) 99999-1111", solicitante: "Marina Alves", gestorResp: MICHELE, status: "Novo", criadoTs: Date.now() - 1800000, criadoEm: agora(), atividades: [] },
-      { id: "AT0002", token: novoToken(), area: "R&S", tipo: "Comunicação", urgencia: "Média", prazo: rel(5), assunto: "Comunicado do Programa Trainee", descricao: "Divulgar internamente a abertura do Programa Trainee 2026.", whatsapp: "(27) 99999-2222", solicitante: "Laura Thayrine", gestorResp: MICHELE, status: "Em atendimento", criadoTs: Date.now() - 86400000 * 3, criadoEm: fmtY(rel(-3)), atividades: [
-        { id: "ATV1", nome: "Redigir comunicado", resp: SARAH, s: rel(-2), e: rel(-1), status: "Concluído", aceita: true, cx: "P" },
-        { id: "ATV2", nome: "Diagramar arte de divulgação", resp: ANDRE, s: rel(0), e: rel(2), status: "Em andamento", aceita: true, cx: "M" },
+      { id: "AT0001", token: novoToken(), area: "Vitória Motors", tipo: "Evento", urgencia: "Alta", prazo: "", assunto: "Treinamento de atendimento para vendas", descricao: "Precisamos de um treinamento de atendimento ao cliente para a equipe de vendas antes da convenção.", whatsapp: "(27) 99999-1111", solicitante: "Marina Alves", gestorResp: MICHELE, status: "Novo", criadoTs: Date.now() - 1800000, criadoEm: agora(), atividades: [] },
+      { id: "AT0002", token: novoToken(), area: "R&S", tipo: "Outro", urgencia: "Média", prazo: rel(5), assunto: "Integração dos novos trainees", descricao: "Organizar a integração da turma do Programa de Trainee 2026.", whatsapp: "(27) 99999-2222", solicitante: "Laura Thayrine", gestorResp: MICHELE, status: "Em atendimento", criadoTs: Date.now() - 86400000 * 3, criadoEm: fmtY(rel(-3)), atividades: [
+        { id: "ATV1", nome: "Montar kits de integração", resp: SARAH, s: rel(-2), e: rel(-1), status: "Concluído", aceita: true, cx: "P" },
+        { id: "ATV2", nome: "Preparar apresentação de boas-vindas", resp: ANDRE, s: rel(0), e: rel(2), status: "Em andamento", aceita: true, cx: "M" },
       ] },
     ],
     marcos: [
       { id: "M1", data: rel(4), titulo: "Aniversário do Diretor Comercial", tipo: "Aniversário" },
-      { id: "M2", data: rel(9), ate: rel(10), titulo: "Convenção de vendas (sem gravações)", tipo: "Evento" },
+      { id: "M2", data: rel(9), ate: rel(10), titulo: "Convenção de vendas (sem treinamentos)", tipo: "Evento" },
     ],
     ausencias: [],
     canais: {

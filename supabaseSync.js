@@ -1,4 +1,4 @@
-// Leitura/escrita/tempo real com Supabase para o Portal CI.
+// Leitura/escrita/tempo real com Supabase para o Portal DHO.
 // Sem window.sb (ver supabaseClient.js) tudo vira no-op e o app roda só no navegador.
 
 const has = () => !!window.sb;
@@ -100,7 +100,7 @@ function saveConfig(chave, valor) { if (!has()) return; return enfileirar(() => 
 function subscribeAll(onRemoteChange) {
   if (!has()) return () => {};
   const tables = ["iniciativas", "atividades", "lancamentos", "ciclos", "ciclo_etapas", "chamados", "chamado_atividades", "usuarios", "app_config"];
-  const channel = window.sb.channel("portal-ci-live");
+  const channel = window.sb.channel("portal-dho-live");
   let t0 = null;
   const agendar = () => { clearTimeout(t0); t0 = setTimeout(() => { if (pend || Date.now() - lastWrite < 1500) return agendar(); onRemoteChange(); }, 600); };
   tables.forEach((t) => channel.on("postgres_changes", { event: "*", schema: "public", table: t }, agendar));

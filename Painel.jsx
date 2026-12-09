@@ -21,11 +21,11 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
   const bloqueadas = ativsF.filter((a) => !P.concluido(a.status) && (a.status === "Aguardando terceiro" || a.status === "Bloqueado"));
   const atrasadas = ativsF.filter((a) => a.atrasada);
   const projAtivos = inisF.filter((i) => i.natureza === "Projeto" && i.status !== "Concluído").length;
-  const prodAtivos = inisF.filter((i) => i.natureza === "Produto").length;
+  const progAtivos = inisF.filter((i) => i.natureza === "Programa").length;
   const procAbertos = inisF.filter((i) => i.natureza === "Processo").length;
 
-  const mixNat = ["Projeto", "Produto", "Processo", "Atendimento"].map((n) => ({ n, v: allPts.filter((x) => x.nat === n).reduce((s, x) => s + x.pontos, 0) }));
-  const natColor = { Projeto: "var(--nat-projeto)", Produto: "var(--nat-produto)", Processo: "var(--nat-processo)", Atendimento: "var(--blue-dark)" };
+  const mixNat = ["Projeto", "Programa", "Processo", "Atendimento"].map((n) => ({ n, v: allPts.filter((x) => x.nat === n).reduce((s, x) => s + x.pontos, 0) }));
+  const natColor = { Projeto: "var(--nat-projeto)", Programa: "var(--nat-programa)", Processo: "var(--nat-processo)", Atendimento: "var(--blue-dark)" };
   const maxNat = Math.max(...mixNat.map((m) => m.v), 1);
   const mixCx = P.CATEGORIAS.map((k) => ({ c: k.v, label: P.catLabel(k.v), def: k.def, v: allPts.filter((x) => x.cx === k.v).reduce((s, x) => s + x.pontos, 0) }));
   const maxCx = Math.max(...mixCx.map((m) => m.v), 1);
@@ -60,7 +60,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
 
       {vazio && (
         <Card style={{ padding: 22, marginBottom: 16, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ flex: "1 1 320px" }}><div style={{ fontWeight: 800, fontSize: 15 }}>O portal está zerado</div><div style={{ fontSize: 13, color: "var(--slate)", marginTop: 4 }}>Comece cadastrando suas iniciativas (projetos, produções e processos) e depois lance as atividades em Atividades.</div></div>
+          <div style={{ flex: "1 1 320px" }}><div style={{ fontWeight: 800, fontSize: 15 }}>O portal está zerado</div><div style={{ fontSize: 13, color: "var(--slate)", marginTop: 4 }}>Comece cadastrando suas iniciativas (projetos, programas e processos) e depois lance as atividades em Atividades.</div></div>
           <Button variant="primary" icon={<Icon name="plus-circle" size={15} />} onClick={() => onNavigate("iniciativas")}>Cadastrar iniciativa</Button>
           {isAdmin && <Button variant="ghost" onClick={onCarregarExemplo}>Carregar dados de exemplo</Button>}
         </Card>
@@ -135,14 +135,14 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
         <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
           <div style={{ fontSize: 40, fontWeight: 800, color: "var(--blue-dark)", lineHeight: 1 }}>{pctPrazo}%</div>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.6, flex: "1 1 320px" }}>
-            das atividades com prazo vencido foram concluídas. A operação mantém <b>{projAtivos}</b> projeto(s), <b>{prodAtivos}</b> produção(ões) e <b>{procAbertos}</b> processo(s), com <b>{totalAtivs}</b> atividade(s) no filtro{bloqueadas.length ? <> · <b style={{ color: "var(--orange)" }}>{bloqueadas.length}</b> aguardando terceiros</> : ""}{aprovPendentes.length ? <> · <b style={{ color: "var(--orange)" }}>{aprovPendentes.length}</b> aguardando aprovação</> : ""}.
+            das atividades com prazo vencido foram concluídas. A operação mantém <b>{projAtivos}</b> projeto(s), <b>{progAtivos}</b> programa(s) e <b>{procAbertos}</b> processo(s), com <b>{totalAtivs}</b> atividade(s) no filtro{bloqueadas.length ? <> · <b style={{ color: "var(--orange)" }}>{bloqueadas.length}</b> aguardando terceiros</> : ""}{aprovPendentes.length ? <> · <b style={{ color: "var(--orange)" }}>{aprovPendentes.length}</b> aguardando aprovação</> : ""}.
           </p>
         </div>
       </Card>
 
       <div style={{ display: "flex", gap: 14, marginBottom: 16, flexWrap: "wrap" }}>
         <KpiCard label="Projetos ativos" value={projAtivos} sub="em andamento" icon={<Icon name="folder-kanban" size={16} />} />
-        <KpiCard label="Produções" value={prodAtivos} sub="em ciclos" color="var(--nat-produto)" icon={<Icon name="repeat" size={16} />} />
+        <KpiCard label="Programas" value={progAtivos} sub="em ciclos" color="var(--nat-programa)" icon={<Icon name="repeat" size={16} />} />
         <KpiCard label="Processos" value={procAbertos} sub="rotinas" color="var(--nat-processo)" icon={<Icon name="list-checks" size={16} />} />
         <KpiCard label="Atrasadas" value={atrasadas.length} sub="prazo vencido" color={atrasadas.length ? "var(--danger)" : "var(--slate)"} icon={<Icon name="alert-triangle" size={16} />} />
         <KpiCard label="Concluídas" value={entregues} sub="no filtro atual" color="var(--success)" icon={<Icon name="check-circle-2" size={16} />} />

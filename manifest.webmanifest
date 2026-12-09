@@ -1,6 +1,6 @@
 {
-  "name": "Portal Comunicação Interna",
-  "short_name": "Portal CI",
+  "name": "Portal DHO",
+  "short_name": "Portal DHO",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",

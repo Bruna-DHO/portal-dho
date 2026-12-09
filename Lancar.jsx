@@ -1,4 +1,4 @@
-/* Nova atividade — escolhe a iniciativa e o formulário se adapta (projeto → cronograma; produção/processo → ciclo). */
+/* Nova atividade — escolhe a iniciativa e o formulário se adapta (projeto → cronograma; programa/processo → ciclo). */
 function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, onDone, dataInicial }) {
   const { Field, Input, Select, Button, NatureBadge } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const { uid, TODAY, CategoriaPicker, rotuloResp, ausenteEm, confirmaResp, nomeCurto } = window.PortalUI;
@@ -9,7 +9,7 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
   const ini = inis.find((i) => i.id === iniId);
   const nat = ini ? ini.natureza : null;
   const ciclosIni = ciclos.filter((c) => c.ini === iniId);
-  const natBg = { Projeto: "var(--nat-projeto-bg)", Produto: "var(--nat-produto-bg)", Processo: "var(--nat-processo-bg)" };
+  const natBg = { Projeto: "var(--nat-projeto-bg)", Programa: "var(--nat-programa-bg)", Processo: "var(--nat-processo-bg)" };
   const set = (k, v) => setF((p) => ({ ...p, [k]: v, ...(k === "s" && (!p.e || p.e < v) ? { e: v } : {}) }));
   const escolherIni = (id) => { setIniId(id); const cs = ciclos.filter((c) => c.ini === id); setF((p) => ({ ...p, cicloId: cs.length ? cs[cs.length - 1].id : "__novo" })); };
   const salvar = () => {

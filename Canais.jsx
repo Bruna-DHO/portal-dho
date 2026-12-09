@@ -136,12 +136,12 @@ function Canais({ canais, setCanais }) {
         {head("Podcast Nosso Legado", "podcast_mensal", <Button variant="ghost" icon={<Icon name="mic" size={14} />} onClick={() => setModal({ key: "podcast_ep" })} style={{ padding: "6px 12px", fontSize: 12 }}>Novo episódio</Button>)}
         <div style={{ display: "flex", gap: 14, marginBottom: 14, flexWrap: "wrap" }}>
           <KpiCard label="Inscritos" value={num(pM.inscritos)} sub={mesLabel(pM)} icon={<Icon name="mic" size={16} />} />
-          <KpiCard label="Views no mês" value={num(pM.views)} sub={mesLabel(pM)} color="var(--nat-produto)" />
-          <KpiCard label="Views acumuladas" value={num(acum(C.podcast.mensal, "views", pM))} sub={acumLabel(pM)} color="var(--nat-produto)" />
-          <KpiCard label="Tempo médio" value={pM.tempoMedio || "—"} sub={mesLabel(pM)} color="var(--nat-produto)" />
+          <KpiCard label="Views no mês" value={num(pM.views)} sub={mesLabel(pM)} color="var(--nat-programa)" />
+          <KpiCard label="Views acumuladas" value={num(acum(C.podcast.mensal, "views", pM))} sub={acumLabel(pM)} color="var(--nat-programa)" />
+          <KpiCard label="Tempo médio" value={pM.tempoMedio || "—"} sub={mesLabel(pM)} color="var(--nat-programa)" />
           <KpiCard label="Episódios" value={C.podcast.episodios.filter((e) => noPeriodo(e.pub)).length} sub={periodoLabel} />
         </div>
-        <Card style={{ padding: 18, marginBottom: 12 }}><EvolucaoMensal titulo="Views do podcast" mensal={C.podcast.mensal} campo="views" color="var(--nat-produto)" ano={ano} sel={sel.podcast} onSel={selCanal("podcast")} /></Card>
+        <Card style={{ padding: 18, marginBottom: 12 }}><EvolucaoMensal titulo="Views do podcast" mensal={C.podcast.mensal} campo="views" color="var(--nat-programa)" ano={ano} sel={sel.podcast} onSel={selCanal("podcast")} /></Card>
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)", margin: "4px 0 8px" }}>Episódios</div>
         <Tabela k="podcast_ep" />
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)", margin: "4px 0 8px" }}>Dados mensais</div>
@@ -152,9 +152,9 @@ function Canais({ canais, setCanais }) {
         {head("Revista Na Direção", "revista")}
         <div style={{ display: "flex", gap: 14, marginBottom: 14, flexWrap: "wrap" }}>
           <KpiCard label="Última edição" value={ultEd.edicao || "—"} sub={ultEd.pub ? fmtY(ultEd.pub) : ""} icon={<Icon name="book-open" size={16} />} />
-          <KpiCard label="Acessos da última edição" value={num(ultEd.acessos)} color="var(--nat-produto)" />
+          <KpiCard label="Acessos da última edição" value={num(ultEd.acessos)} color="var(--nat-programa)" />
           <KpiCard label="Edições" value={revP.length} sub={periodoLabel} />
-          <KpiCard label="Acessos no período" value={num(revP.reduce((s, e) => s + (Number(e.acessos) || 0), 0))} sub={periodoLabel} color="var(--nat-produto)" />
+          <KpiCard label="Acessos no período" value={num(revP.reduce((s, e) => s + (Number(e.acessos) || 0), 0))} sub={periodoLabel} color="var(--nat-programa)" />
         </div>
         <Tabela k="revista" />
       </div>
@@ -165,7 +165,7 @@ function Canais({ canais, setCanais }) {
           <KpiCard label="Última edição" value={ultNews.edicao || "—"} sub={ultNews.pub ? fmtY(ultNews.pub) : ""} icon={<Icon name="newspaper" size={16} />} />
           <KpiCard label="Visualizações (Instagram)" value={num(ultNews.vInsta)} sub={ultNews.edicao ? "última edição" : ""} color="var(--blue-light)" />
           <KpiCard label="Visualizações (LinkedIn)" value={num(ultNews.vLinkedin)} sub={ultNews.edicao ? "última edição" : ""} color="var(--orange)" />
-          <KpiCard label="Visualizações (E-mail)" value={num(ultNews.vEmail)} sub={ultNews.edicao ? "última edição" : ""} color="var(--nat-produto)" />
+          <KpiCard label="Visualizações (E-mail)" value={num(ultNews.vEmail)} sub={ultNews.edicao ? "última edição" : ""} color="var(--nat-programa)" />
           <KpiCard label={"Total no período · " + periodoLabel} value={num(newsAno.reduce((s, e) => s + totNews(e), 0))} sub={`Insta ${num(somaNews(newsAno, "vInsta"))} · LinkedIn ${num(somaNews(newsAno, "vLinkedin"))} · E-mail ${num(somaNews(newsAno, "vEmail"))}`} color="var(--success)" />
           <KpiCard label="Edições" value={newsEd.length} sub={periodoLabel} />
         </div>
@@ -176,9 +176,9 @@ function Canais({ canais, setCanais }) {
         {head("Instagram", "instagram")}
         <div style={{ display: "flex", gap: 14, marginBottom: 14, flexWrap: "wrap" }}>
           <KpiCard label="Seguidores" value={num(iM.seguidores)} sub={mesLabel(iM)} icon={<Icon name="at-sign" size={16} />} />
-          <KpiCard label="Alcance" value={num(iM.alcance)} sub={mesLabel(iM)} color="var(--nat-produto)" />
-          <KpiCard label="Visualizações" value={num(iM.impressoes)} sub={mesLabel(iM)} color="var(--nat-produto)" />
-          <KpiCard label="Visualizações acumuladas" value={num(acum(C.instagram.mensal, "impressoes", iM))} sub={acumLabel(iM)} color="var(--nat-produto)" />
+          <KpiCard label="Alcance" value={num(iM.alcance)} sub={mesLabel(iM)} color="var(--nat-programa)" />
+          <KpiCard label="Visualizações" value={num(iM.impressoes)} sub={mesLabel(iM)} color="var(--nat-programa)" />
+          <KpiCard label="Visualizações acumuladas" value={num(acum(C.instagram.mensal, "impressoes", iM))} sub={acumLabel(iM)} color="var(--nat-programa)" />
           <KpiCard label="Engajamento" value={iM.engajamento !== undefined && iM.engajamento !== "" ? iM.engajamento + "%" : "—"} sub={mesLabel(iM)} color="var(--success)" />
         </div>
         <Card style={{ padding: 18, marginBottom: 12 }}><EvolucaoMensal titulo="Seguidores Instagram" mensal={C.instagram.mensal} campo="seguidores" color="var(--blue-light)" ano={ano} sel={sel.instagram} onSel={selCanal("instagram")} /></Card>
@@ -189,8 +189,8 @@ function Canais({ canais, setCanais }) {
         {head("LinkedIn", "linkedin")}
         <div style={{ display: "flex", gap: 14, marginBottom: 14, flexWrap: "wrap" }}>
           <KpiCard label="Seguidores" value={num(lM.seguidores)} sub={mesLabel(lM)} icon={<Icon name="briefcase" size={16} />} />
-          <KpiCard label="Visitantes únicos" value={num(lM.visitantes)} sub={mesLabel(lM)} color="var(--nat-produto)" />
-          <KpiCard label="Visitantes acumulados" value={num(acum(C.linkedin.mensal, "visitantes", lM))} sub={acumLabel(lM)} color="var(--nat-produto)" />
+          <KpiCard label="Visitantes únicos" value={num(lM.visitantes)} sub={mesLabel(lM)} color="var(--nat-programa)" />
+          <KpiCard label="Visitantes acumulados" value={num(acum(C.linkedin.mensal, "visitantes", lM))} sub={acumLabel(lM)} color="var(--nat-programa)" />
           <KpiCard label="Engajamento" value={lM.engajamento !== undefined && lM.engajamento !== "" ? lM.engajamento + "%" : "—"} sub={mesLabel(lM)} color="var(--success)" />
         </div>
         <Card style={{ padding: 18, marginBottom: 12 }}><EvolucaoMensal titulo="Seguidores LinkedIn" mensal={C.linkedin.mensal} campo="seguidores" color="var(--orange)" ano={ano} sel={sel.linkedin} onSel={selCanal("linkedin")} /></Card>

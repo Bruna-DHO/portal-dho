@@ -8,7 +8,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
   const filtered = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()));
   const save = (rec) => { setInis((prev) => { const old = prev.find((i) => i.id === rec.id); return old ? prev.map((i) => i.id === rec.id ? P.aplicarPatch(old, rec, user.nome) : i) : [...prev, { ...rec, criadoPor: user.nome, criadoTs: Date.now(), log: [] }]; }); setModal(null); };
   const del = (i) => { if (confirm(`Excluir a iniciativa "${i.nome}"?`)) setInis((prev) => prev.filter((x) => x.id !== i.id)); };
-  const TABS = [["Todas", "Todas"], ["Projeto", "Projetos"], ["Produto", "Produções"], ["Processo", "Processos"], ["Atendimento", "Atendimentos"]];
+  const TABS = [["Todas", "Todas"], ["Projeto", "Projetos"], ["Programa", "Programas"], ["Processo", "Processos"], ["Atendimento", "Atendimentos"]];
   const nextId = P.nextIniId(inis);
   const chamadosF = (chamados || []).filter((c) => (c.assunto + " " + c.area + " " + c.solicitante + " " + c.id).toLowerCase().includes(q.toLowerCase()));
   const contagem = (id) => ativs.filter((a) => a.iniId === id).length;
@@ -24,7 +24,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Iniciativas</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Projetos têm início, meio e fim. Produções e processos se repetem em ciclos. Atendimentos são os chamados de outras áreas — e podem virar qualquer um dos três.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Projetos têm início, meio e fim. Programas e processos se repetem em ciclos. Atendimentos são os chamados de outras áreas — e podem virar qualquer um dos três.</div>
         </div>
         <div style={{ marginBottom: 20, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <input type="month" value={mesExp} onChange={(e) => setMesExp(e.target.value)} style={{ padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13, fontFamily: "var(--font-sans)" }} title="Mês da exportação" />
@@ -106,14 +106,14 @@ function IniciativaModal({ initial, nextId, users, onSave, onClose }) {
   const [f, setF] = React.useState(initial || { nome: "", natureza: "Projeto", origem: "Própria", area: "" });
   const set = (k, v) => setF({ ...f, [k]: v });
   const salvar = () => { if (!f.nome) return; onSave({ ...f, resp: "", id: initial ? initial.id : nextId, status: f.status || (f.natureza === "Projeto" ? "Não iniciado" : "Ativo") }); };
-  const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Produto: "Se repete em ciclos/edições (ex.: podcast, revista, Ação 3x). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina fora de um projeto (ex.: atualização de grupos de e-mail, lista de aniversariantes). Também funciona em ciclos." }[f.natureza];
+  const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: turma do Trainee, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos." }[f.natureza];
   return (
     <Modal title={initial ? "Editar iniciativa" : "Nova iniciativa"} sub="Só o essencial — o resto é preenchido nas atividades." onClose={onClose}>
       <Field label="Nome"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>
-      <Field label="Natureza"><Select value={f.natureza} onChange={(e) => set("natureza", e.target.value)}><option value="Projeto">Projeto</option><option value="Produto">Produção</option><option value="Processo">Processo</option></Select></Field>
+      <Field label="Natureza"><Select value={f.natureza} onChange={(e) => set("natureza", e.target.value)}><option value="Projeto">Projeto</option><option value="Programa">Programa</option><option value="Processo">Processo</option></Select></Field>
       <div style={{ fontSize: 12, color: "var(--slate)", background: "var(--canvas)", borderRadius: 8, padding: "8px 11px", margin: "-4px 0 12px" }}>{dica}</div>
       <div style={{ display: "flex", gap: 12 }}>
-        <div style={{ flex: 1 }}><Field label="Origem"><Select value={f.origem} onChange={(e) => set("origem", e.target.value)}><option value="Própria">Própria (nasce da CI)</option><option value="Outra área">Apoio a outra área</option></Select></Field></div>
+        <div style={{ flex: 1 }}><Field label="Origem"><Select value={f.origem} onChange={(e) => set("origem", e.target.value)}><option value="Própria">Própria (nasce do DHO)</option><option value="Outra área">Apoio a outra área</option></Select></Field></div>
         {f.origem === "Outra área" && <div style={{ flex: 1 }}><Field label="Área de origem"><Input value={f.area || ""} maxLength={120} onChange={(e) => set("area", e.target.value)} placeholder="ex.: RH Kurumá" /></Field></div>}
       </div>
       {f.natureza === "Projeto" && (

@@ -1,4 +1,4 @@
-const LS_KEY = "portalci-dados-v2";
+const LS_KEY = "portaldho-dados-v1";
 const VAZIO = { inis: [], tarefas: [], lanc: [], ciclos: [], chamados: [], marcos: [], ausencias: [], canais: window.PortalUI.CANAIS_VAZIO };
 // Com Supabase os dados ficam só no banco (nada sensível fica salvo no navegador).
 if (window.sb) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
@@ -118,7 +118,7 @@ function App() {
   useRemoteSave("canais", canais, (a, b) => window.PortalSync.saveConfig("canais", b));
 
   React.useEffect(() => { if (window.lucide) window.lucide.createIcons(); });
-  React.useEffect(() => { if (user && user.precisaTrocarSenha) setTrocarSenha(true); if (user) { try { setLidas(JSON.parse(localStorage.getItem("portalci-lidas-" + user.login)) || []); } catch (e) { setLidas([]); } } }, [user]);
+  React.useEffect(() => { if (user && user.precisaTrocarSenha) setTrocarSenha(true); if (user) { try { setLidas(JSON.parse(localStorage.getItem("portaldho-lidas-" + user.login)) || []); } catch (e) { setLidas([]); } } }, [user]);
 
   const ativs = React.useMemo(() => P.todasAtividades({ inis, tarefas, ciclos, chamados, lanc }), [inis, tarefas, ciclos, chamados, lanc]);
 
@@ -158,8 +158,8 @@ function App() {
 
   const notifs = P.gerarNotificacoes({ ativs, chamados, inis, user, podeAtender, ausencias });
   const naoLidasN = notifs.filter((n) => !lidas.includes(n.id)).length;
-  document.title = (naoLidasN ? `(${naoLidasN}) ` : "") + "Portal CI";
-  const salvarLidas = (l) => { setLidas(l); localStorage.setItem("portalci-lidas-" + user.login, JSON.stringify(l.slice(-400))); };
+  document.title = (naoLidasN ? `(${naoLidasN}) ` : "") + "Portal DHO";
+  const salvarLidas = (l) => { setLidas(l); localStorage.setItem("portaldho-lidas-" + user.login, JSON.stringify(l.slice(-400))); };
   const abrirNotif = (n) => { salvarLidas([...new Set([...lidas, n.id])]); setView(n.view); if (n.key) setDetalheKey(n.key); if (n.chamadoId) setChamadoFoco(n.chamadoId); };
 
   const carregarExemplo = () => { const ex = P.gerarExemplo(); applyAll({ ...VAZIO, ...ex }); };
@@ -207,7 +207,7 @@ function App() {
         {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} canais={canaisResumo} />}
       </main>
       <footer className="no-print" style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: "20px 26px 30px", textAlign: "center" }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>Portal Gestão de Pessoas e Cultura | Comunicação Interna</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>Portal Gestão de Pessoas e Cultura | DHO</div>
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>Desenvolvido pela área de People Analytics · Pessoas e Cultura</div>
         <button onClick={() => setMinhaSenhaModal(true)} style={{ marginTop: 8, background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 11.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Alterar minha senha</button>
       </footer>

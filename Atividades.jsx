@@ -216,7 +216,7 @@ function AtividadesTimeline({ inis, ativs }) {
   const min = ds.reduce((m, a) => (a.s < m ? a.s : m), ds[0].s);
   const max = ds.reduce((m, a) => ((a.e || a.s) > m ? a.e || a.s : m), ds[0].e || ds[0].s);
   const total = Math.max(daysBetween(min, max), 1);
-  const natColor = { Projeto: "var(--nat-projeto)", Produto: "var(--nat-produto)", Processo: "var(--nat-processo)", Atendimento: "var(--blue-dark)" };
+  const natColor = { Projeto: "var(--nat-projeto)", Programa: "var(--nat-programa)", Processo: "var(--nat-processo)", Atendimento: "var(--blue-dark)" };
   const grupos = {};
   ds.forEach((a) => { const k = a.grupo || "—"; (grupos[k] = grupos[k] || { nat: a.nat, list: [] }).list.push(a); });
   return (

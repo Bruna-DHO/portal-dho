@@ -81,7 +81,7 @@ function UsuarioModal({ initial, onSave, onClose }) {
   return (
     <Modal title={initial ? "Editar usuário" : "Novo usuário"} sub={initial ? undefined : "Uma senha é gerada automaticamente — o usuário deverá trocá-la no primeiro acesso."} onClose={onClose} width={420}>
       <Field label="Nome"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>
-      <Field label="Cargo"><Input value={f.cargo} onChange={(e) => set("cargo", e.target.value)} placeholder="ex.: Analista de CI" /></Field>
+      <Field label="Cargo"><Input value={f.cargo} onChange={(e) => set("cargo", e.target.value)} placeholder="ex.: Analista de DHO" /></Field>
       <Field label="E-mail"><Input value={f.email} onChange={(e) => set("email", e.target.value)} placeholder="nome@aguiabranca.com.br" /></Field>
       <Field label="Login"><Input value={f.login} onChange={(e) => set("login", e.target.value)} /></Field>
       <Field label="Perfil"><Select value={f.perfil} onChange={(e) => set("perfil", e.target.value)}><option>Administrador</option><option>Gestor</option><option>Analista</option><option>Visualizador</option></Select></Field>

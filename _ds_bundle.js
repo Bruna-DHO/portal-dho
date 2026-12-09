@@ -19,10 +19,10 @@ function NatureBadge({
       bg: "var(--nat-projeto-bg)",
       label: "Projeto"
     },
-    Produto: {
-      color: "var(--nat-produto)",
-      bg: "var(--nat-produto-bg)",
-      label: "Produção"
+    Programa: {
+      color: "var(--nat-programa)",
+      bg: "var(--nat-programa-bg)",
+      label: "Programa"
     },
     Processo: {
       color: "var(--nat-processo)",
@@ -385,7 +385,7 @@ function TopNav(props) {
       whiteSpace: "nowrap",
       color: "#E4EDF7"
     }
-  }, "Portal Comunica\xE7\xE3o Interna")), /*#__PURE__*/React.createElement("nav", {
+  }, "Portal DHO")), /*#__PURE__*/React.createElement("nav", {
     style: {
       display: "flex",
       flexWrap: "wrap",

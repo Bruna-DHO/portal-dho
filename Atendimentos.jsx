@@ -2,7 +2,7 @@ const linkSeguro = (u) => { const s = String(u || "").trim(); return /^https?:\/
 const urgChip = (u) => { const { Chip, URG_COLOR } = window.PortalUI; return u ? <Chip color="#fff" bg={URG_COLOR[u] || "var(--slate)"} icon={u === "Urgente" ? "siren" : "gauge"}>{u}</Chip> : null; };
 
 function GuiaChamado() {
-  const passos = [["file-pen-line", "Você descreve o que precisa", "Assunto, descrição e o nível de urgência."], ["search-check", "A Comunicação analisa", "A equipe avalia e define o prazo de entrega com você."], ["message-circle", "Você recebe a confirmação", "Pelo WhatsApp, com o número do chamado e um link de acompanhamento."], ["check-circle-2", "Entrega e avaliação", "Ao concluir, você avalia o atendimento."]];
+  const passos = [["file-pen-line", "Você descreve o que precisa", "Assunto, descrição e o nível de urgência."], ["search-check", "O DHO analisa", "A equipe avalia e define o prazo de entrega com você."], ["message-circle", "Você recebe a confirmação", "Pelo WhatsApp, com o número do chamado e um link de acompanhamento."], ["check-circle-2", "Entrega e avaliação", "Ao concluir, você avalia o atendimento."]];
   const { Icon } = window.PortalUI;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 8, marginBottom: 16 }}>
@@ -161,7 +161,7 @@ function ChamadoDetalhe({ chamado, ativs, inis, users, user, ausencias, isGestao
   const link = linkChamado(c.token || c.id);
   const lista = ativs.filter((a) => a.chamadoOrigem === c.id);
   const primeiro = (c.solicitante || "").split(" ")[0];
-  const msgConfirma = `Olá, ${primeiro}! Aqui é da Comunicação Interna do GAB. Recebemos seu chamado nº ${c.id} — "${c.assunto}" — e já iniciamos o atendimento.${c.prazo ? ` Previsão de entrega: ${fmtY(c.prazo)}.` : ""} Acompanhe por aqui: ${link}`;
+  const msgConfirma = `Olá, ${primeiro}! Aqui é do DHO · Pessoas e Cultura do GAB. Recebemos seu chamado nº ${c.id} — "${c.assunto}" — e já iniciamos o atendimento.${c.prazo ? ` Previsão de entrega: ${fmtY(c.prazo)}.` : ""} Acompanhe por aqui: ${link}`;
   const resumo = lista.map((a) => `• ${a.titulo}: ${a.statusView}`).join("\n");
   const msgStatus = `Olá, ${primeiro}! Status do seu chamado nº ${c.id} — "${c.assunto}": ${c.status}.${c.prazo ? ` Previsão: ${fmtY(c.prazo)}.` : ""}${resumo ? "\n" + resumo : ""}\nAcompanhe as atualizações em: ${link}`;
   const msgConclui = `Olá, ${primeiro}! Seu chamado nº ${c.id} — "${c.assunto}" — foi concluído. Conta pra gente como foi o atendimento? Leva menos de 1 minuto: ${link}`;
@@ -195,7 +195,7 @@ function ChamadoDetalhe({ chamado, ativs, inis, users, user, ausencias, isGestao
               </div>
             ) : (
               <>
-                <div style={{ fontSize: 12.5, color: "var(--slate)", marginBottom: 10 }}>Um atendimento pode ficar pontual ou se tornar um projeto, uma produção ou um processo.</div>
+                <div style={{ fontSize: 12.5, color: "var(--slate)", marginBottom: 10 }}>Um atendimento pode ficar pontual ou se tornar um projeto, um programa ou um processo.</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 8 }}>
                   {P.FORMATOS.map(([v, t, d]) => {
                     const on = v === "Atendimento";

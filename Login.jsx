@@ -25,11 +25,11 @@ function Login({ onLogin }) {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, fontFamily: "var(--font-sans)", background: "var(--blue-dark)", padding: 20 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
         <img src="./assets/logo-branca.png" style={{ height: 56 }} alt="Grupo Águia Branca — Divisão Comércio" />
-        <div style={{ fontSize: 13, color: "#C7D8EA", fontWeight: 600, textAlign: "center" }}>Portal Gestão Pessoas e Cultura · Comunicação Interna</div>
+        <div style={{ fontSize: 13, color: "#C7D8EA", fontWeight: 600, textAlign: "center" }}>Portal Gestão Pessoas e Cultura · DHO</div>
       </div>
       <div style={{ width: 400, maxWidth: "92%", background: "#fff", borderRadius: 16, padding: 30, boxShadow: "var(--shadow-modal)" }}>
         <div style={{ fontWeight: 800, fontSize: 19, color: "var(--blue-dark)", marginBottom: 4, textAlign: "center" }}>Entrar</div>
-        <div style={{ fontSize: 12.5, color: "var(--slate)", marginBottom: 22, textAlign: "center" }}>Acesse o painel de gestão da Comunicação Interna.</div>
+        <div style={{ fontSize: 12.5, color: "var(--slate)", marginBottom: 22, textAlign: "center" }}>Acesse o painel de gestão do DHO.</div>
         <label style={{ display: "block", marginBottom: 14 }}>
           <span style={labelStyle}>Login ou e-mail</span>
           <input style={inputStyle} value={login} onChange={(e) => setLogin(e.target.value)} />

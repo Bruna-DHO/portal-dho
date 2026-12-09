@@ -15,7 +15,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
   const inisF = fIni ? inis.filter((i) => i.id === fIni) : inis;
 
   const projetos = inisF.filter((i) => i.natureza === "Projeto");
-  const produtos = inisF.filter((i) => i.natureza === "Produto");
+  const programas = inisF.filter((i) => i.natureza === "Programa");
   const processos = inisF.filter((i) => i.natureza === "Processo");
   const fasesConcluidas = tarefasF.filter((t) => t.status === "Concluído").length;
   const fasesTotal = tarefasF.length;
@@ -73,7 +73,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
 
       <div id="status-report-print">
         <Card style={{ padding: 24, marginBottom: 16, background: "var(--blue-dark)", color: "#fff", border: "none" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".5px", color: "#B9CEE6", marginBottom: 4 }}>Portal Gestão Pessoas e Cultura · Comunicação Interna</div>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".5px", color: "#B9CEE6", marginBottom: 4 }}>Portal Gestão Pessoas e Cultura · DHO</div>
           <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 2 }}>Status Report — Ciclo {TODAY.slice(0, 4)}</div>
           <div style={{ fontSize: 12.5, color: "#C7D8EA", marginBottom: 20 }}>Gerado em {fmtY(TODAY)} · {inisF.length} iniciativas no filtro</div>
           <div style={{ display: "flex", gap: 30, flexWrap: "wrap" }}>
@@ -87,7 +87,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
         <Card style={{ padding: 20, marginBottom: 14 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", paddingBottom: 8, marginBottom: 14, borderBottom: "2px solid var(--orange)" }}>Resumo executivo</div>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.7 }}>
-            No período, a operação conduziu <b>{projetos.length}</b> projeto(s), <b>{produtos.length}</b> produto(s) contínuo(s) e <b>{processos.length}</b> processo(s) operacionais.
+            No período, a operação conduziu <b>{projetos.length}</b> projeto(s), <b>{programas.length}</b> programa(s) contínuo(s) e <b>{processos.length}</b> processo(s) operacionais.
             {" "}<b>{pctPrazo}%</b> das entregas de processo ocorreram no prazo{bloqueadas.length ? <> e <b>{bloqueadas.length}</b> demanda(s) seguem aguardando terceiros</> : ""}.
             {atrasadas.length ? <> Há <b style={{ color: "var(--danger)" }}>{atrasadas.length}</b> item(ns) em atraso que exigem atenção.</> : " Não há itens em atraso no momento."}
           </p>
@@ -108,9 +108,9 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
           <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
             <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", padding: "16px 18px 0" }}>Canais de comunicação no período</div>
             <div style={{ display: "flex", gap: 20, padding: "14px 18px", flexWrap: "wrap" }}>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-produto)" }}>{canais.podcast.seguidores}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>inscritos podcast</div></div>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-produto)" }}>{canais.instagram.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores Instagram</div></div>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-produto)" }}>{canais.linkedin.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores LinkedIn</div></div>
+              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.podcast.seguidores}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>inscritos podcast</div></div>
+              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.instagram.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores Instagram</div></div>
+              <div><div style={{ fontSize: 22, fontWeight: 800, color: "var(--nat-programa)" }}>{canais.linkedin.seguidores.toLocaleString("pt-BR")}</div><div style={{ fontSize: 11, color: "var(--slate)" }}>seguidores LinkedIn</div></div>
             </div>
           </Card>
         )}

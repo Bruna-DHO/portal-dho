@@ -85,7 +85,7 @@ function CicloCard({ ciclo, ativsCiclo, users, user, ausencias, patchAtiv, abrir
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
         <input style={{ ...cellStyle, fontWeight: 800, fontSize: 15, width: 220 }} value={ciclo.ciclo} onFocus={focusCell} onBlur={blurCell} onChange={(e) => setCiclos((prev) => prev.map((c) => c.id === ciclo.id ? { ...c, ciclo: e.target.value } : c))} />
         <span style={{ fontSize: 12, color: "var(--slate)" }}>{conc}/{ativsCiclo.length} concluídas</span>
-        <div style={{ width: 140 }}><ProgressBar pct={pct} color="var(--nat-produto)" width={"100%"} /></div>
+        <div style={{ width: 140 }}><ProgressBar pct={pct} color="var(--nat-programa)" width={"100%"} /></div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           <Button variant="ghost" icon={<Icon name="plus" size={14} />} style={{ padding: "6px 11px", fontSize: 12 }} onClick={addEtapa}>Atividade</Button>
           <Button variant="ghost" icon={<Icon name="copy" size={14} />} style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => onDuplicar(ciclo)}>Duplicar ciclo</Button>
@@ -136,9 +136,9 @@ function NovoCicloModal({ iniciativa, base, users, user, ausencias, onSave, onCl
     onSave({ id: uid("CI"), ini: iniciativa.id, ciclo: label, etapas: rows });
   };
   return (
-    <Modal title={base ? "Novo ciclo a partir do anterior" : "Novo ciclo"} sub={modo === "copiar" ? `Copiamos as atividades de "${base.ciclo}". Ajuste responsáveis e a data de início — os prazos se ajustam sozinhos.` : "Cada ciclo (edição/período) tem sua lista de atividades. Elas aparecem ordenadas pela data de início."} onClose={onClose} width={680}>
+    <Modal title={base ? "Novo ciclo a partir do anterior" : "Novo ciclo"} sub={modo === "copiar" ? `Copiamos as atividades de "${base.ciclo}". Ajuste responsáveis e a data de início — os prazos se ajustam sozinhos.` : "Cada ciclo (turma, edição, mês) tem sua lista de etapas. Elas aparecem ordenadas pela data de início."} onClose={onClose} width={680}>
       <div style={{ display: "flex", gap: 12 }}>
-        <div style={{ flex: 1 }}><Field label="Ciclo / edição"><Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="ex.: 25º/2026, Ed. 44, Encontro 6" /></Field></div>
+        <div style={{ flex: 1 }}><Field label="Ciclo (turma / edição / mês)"><Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="ex.: Turma 2026, Dez/2026, Edição 3" /></Field></div>
         <div style={{ flex: 1 }}><Field label="Início do ciclo"><Input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></Field></div>
       </div>
       {base && copiadas.length > 0 && <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>{[["copiar", `Copiar atividades de "${base.ciclo}"`], ["vazio", "Começar vazio e lançar uma a uma"]].map(([v, l]) => <button key={v} onClick={() => trocarModo(v)} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid " + (modo === v ? "var(--blue-dark)" : "var(--line)"), background: modo === v ? "var(--soft-blue)" : "#fff", color: modo === v ? "var(--blue-dark)" : "var(--slate)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>{l}</button>)}</div>}
@@ -193,7 +193,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
     const exportar = () => { const rows = []; ciclosIni.forEach((c) => ativs.filter((a) => a.cicloId === c.id).forEach((a) => rows.push([c.ciclo, a.titulo, a.resp, P.catLabel(a.cx), fmtY(a.s), fmtY(a.e), a.statusView]))); exportCSV(`ciclos-${item.nome}.csv`, ["Ciclo", "Atividade", "Responsável", "Categoria", "Início", "Fim", "Status"], rows); };
     return (
       <div>
-        <Header titulo="Ciclos" desc="Cada ciclo (edição, encontro, mês) tem sua lista de atividades. Para o próximo, duplique o anterior e só ajuste datas e pessoas.">
+        <Header titulo="Ciclos" desc="Programas e processos não usam cronograma/Gantt — cada ciclo (turma/edição) tem sua própria lista de etapas. Para o próximo, duplique o anterior e só ajuste datas e pessoas.">
           <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
           <Button variant="primary" icon={<Icon name="plus-circle" size={15} />} onClick={() => setNovoCiclo({ base: ultimo || null })}>{ultimo ? "Novo ciclo (copiar último)" : "Novo ciclo"}</Button>
         </Header>
