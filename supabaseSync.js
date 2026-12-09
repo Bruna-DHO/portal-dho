@@ -1,4 +1,4 @@
-// Leitura/escrita/tempo real com Supabase para o Portal DHO.
+// Leitura/escrita/tempo real com Supabase para o Portal DHO. Mensagens de erro em português simples (traduz/msgErro).
 // Sem window.sb (ver supabaseClient.js) tudo vira no-op e o app roda só no navegador.
 
 const has = () => !!window.sb;
@@ -7,8 +7,29 @@ const j = (v) => (v === "" || v === undefined ? null : v);
 // ---- status para a UI (App.jsx escuta "portal-sync") ----
 let pend = 0, lastWrite = 0, seq = 0;
 const emit = (detail) => window.dispatchEvent(new CustomEvent("portal-sync", { detail }));
-const ERROS = { "23505": "ID já usado por outra pessoa — recarregue a página", "23503": "registro ligado a outro que não existe mais", "42501": "sem permissão para esta ação" };
-const msgErro = (e) => ERROS[e && e.code] || (e && e.message) || String(e);
+const ERROS = {
+  "23505": "este registro já existe (alguém salvou ao mesmo tempo). Recarregue a página.",
+  "23503": "este item está ligado a outro que não existe mais. Recarregue a página.",
+  "23502": "faltou preencher um campo obrigatório.",
+  "23514": "valor não permitido pelo banco (confira a natureza: Projeto, Programa ou Processo).",
+  "42501": "sem permissão para esta ação. Confira seu perfil em Usuários.",
+  "PGRST301": "sua sessão expirou. Saia e entre de novo.",
+};
+// Traduz mensagens técnicas (em inglês) para português simples.
+const traduz = (m) => {
+  const t = String(m || "");
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(t)) return "sem conexão com o servidor. Verifique a internet e tente de novo em instantes.";
+  if (/jwt expired|invalid jwt|refresh token|session.*(expired|missing)/i.test(t)) return "sua sessão expirou. Saia e entre de novo.";
+  if (/permission denied|row-level security|violates row-level/i.test(t)) return "sem permissão para esta ação. Confira seu perfil em Usuários.";
+  if (/too many|rate limit/i.test(t)) return "muitas tentativas seguidas. Aguarde um minuto e tente de novo.";
+  if (/email not confirmed/i.test(t)) return "e-mail ainda não confirmado. Fale com o Administrador.";
+  if (/check constraint/i.test(t)) return ERROS["23514"];
+  if (/duplicate key/i.test(t)) return ERROS["23505"];
+  if (/failed to send a request to the edge function|edge function returned/i.test(t)) return "não foi possível falar com o servidor de usuários (função admin-users). Tente de novo.";
+  return t ? "não foi possível concluir (" + t + ")." : "não foi possível concluir. Tente de novo.";
+};
+const maiuscula = (m) => m.charAt(0).toUpperCase() + m.slice(1);
+const msgErro = (e) => ERROS[e && e.code] || traduz((e && e.message) || String(e));
 
 // Todas as gravações passam por uma fila única, na ordem em que foram pedidas
 // (ex.: a iniciativa é gravada antes das atividades dela).
@@ -52,7 +73,7 @@ async function loadAll() {
   const nomes = ["iniciativas", "atividades", "lancamentos", "ciclos", "ciclo_etapas", "chamados", "chamado_atividades", "app_config"];
   const rs = await Promise.all(nomes.map((t) => window.sb.from(t).select("*")));
   const falha = rs.find((r) => r.error);
-  if (falha) { console.error("[Supabase] leitura", falha.error); emit({ state: "error", msg: "Leitura: " + msgErro(falha.error) }); return null; }
+  if (falha) { console.error("[Supabase] leitura", falha.error); emit({ state: "error", msg: "Erro ao carregar os dados: " + msgErro(falha.error) }); return null; }
   const [inis, tarefas, lanc, ciclosR, etapasR, chamadosR, ativR, cfgR] = rs.map((r) => r.data || []);
   return {
     inis: inis.map(mapInIniciativa), tarefas: tarefas.map(mapInTarefa), lanc: lanc.map(mapInLanc),
@@ -127,7 +148,7 @@ async function authSignIn(loginOuEmail, senha) {
   let email = loginOuEmail.trim();
   if (!email.includes("@")) { const { data } = await window.sb.rpc("email_do_login", { p_login: email }); if (!data) return { error: "Login ou senha inválidos." }; email = data; }
   const { data, error } = await window.sb.auth.signInWithPassword({ email: email.toLowerCase(), password: senha });
-  if (error) return { error: /invalid login/i.test(error.message) ? "Login ou senha inválidos." : error.message };
+  if (error) return { error: /invalid login|invalid credentials/i.test(error.message) ? "Login ou senha inválidos." : maiuscula(traduz(error.message)) };
   const row = await meuCadastro(data.user.id);
   if (!row) { await window.sb.auth.signOut(); return { error: "Seu login ainda não está vinculado ao cadastro. Fale com o Administrador." }; }
   if (row.ativo === false) { await window.sb.auth.signOut(); return { error: "Usuário inativo." }; }
@@ -137,9 +158,9 @@ async function authSignOut() { if (has()) await window.sb.auth.signOut(); }
 async function authUpdatePassword(novaSenha) {
   if (!has()) return { error: "no-supabase" };
   const { error } = await window.sb.auth.updateUser({ password: novaSenha });
-  if (error) return { error: /same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : /weak|short|least/i.test(error.message) ? "Senha fraca. Use ao menos 8 caracteres, com letras e números." : error.message };
+  if (error) return { error: /same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : /weak|short|least|pwned|leaked/i.test(error.message) ? "Senha fraca ou muito conhecida. Use ao menos 8 caracteres, com letras e números, e não repita senhas de outros sites." : maiuscula(traduz(error.message)) };
   const r = await window.sb.rpc("marcar_senha_trocada");
-  if (r.error) return { error: msgErro(r.error) };
+  if (r.error) return { error: maiuscula(msgErro(r.error)) };
   return { ok: true };
 }
 async function loadUsuarios() {
@@ -151,12 +172,12 @@ async function loadUsuarios() {
 async function saveUsuarioFields(id, fields) {
   if (!has()) return {};
   const r = await enfileirar(() => exec(window.sb.from("usuarios").update({ nome: fields.nome, cargo: fields.cargo, perfil: fields.perfil, ativo: fields.ativo }).eq("id", id), "Salvar usuário"));
-  return r && r.error ? { error: msgErro(r.error) } : {};
+  return r && r.error ? { error: maiuscula(msgErro(r.error)) } : {};
 }
 async function chamarAdmin(body) {
   if (!has()) return { error: "no-supabase" };
   const { data, error } = await window.sb.functions.invoke("admin-users", { body });
-  if (error) { let m = error.message; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (e) {} return { error: m }; }
+  if (error) { let m = ""; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (e) {} return { error: m || maiuscula(traduz(error.message)) }; }
   return typeof data === "string" ? JSON.parse(data) : data;
 }
 const adminCriarUsuario = (payload) => chamarAdmin({ action: "criar_usuario", ...payload });

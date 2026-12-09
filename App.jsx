@@ -118,6 +118,33 @@ function App() {
   useRemoteSave("canais", canais, (a, b) => window.PortalSync.saveConfig("canais", b));
 
   React.useEffect(() => { if (window.lucide) window.lucide.createIcons(); });
+  /* ===== Perfil Visualizador: esconde botões de criar/editar/excluir/aceitar/lançar e trava os campos de edição.
+     (As alterações também são bloqueadas no estado — ver W() — e no banco pelas regras de acesso.) ===== */
+  const ehLeitura = !!user && user.perfil === "Visualizador";
+  React.useEffect(() => {
+    if (!ehLeitura) return;
+    const RE = /^(\+ ?)?(Nova|Novo|Lançar|Cadastrar|Salvar|Excluir|Registrar|Aceitar|Recusar|Concluir|Duplicar|Transformar|Assumir|Carregar|Zerar|Inserir|Importar|Enviar para|Reenviar|Aprovar|Reprovar|Não precisa|Desdobrar|Converter|Encerrar|Atividade$|adicionar|Confirmar|Vincular|Reabrir|Criar)/i;
+    const ICONES = '[data-lucide="trash-2"],.lucide-trash-2,[data-lucide="pencil"],.lucide-pencil,[data-lucide="copy"],.lucide-copy';
+    const MODAL = 'div[style*="position: fixed"], div[style*="position:fixed"]';
+    const SEL_CAMPOS = ["input", "select", "textarea"].flatMap((t) => ["table " + t, ...MODAL.split(", ").map((m) => m + " " + t)]).join(", ");
+    const telaSenha = (el) => { const m = el.closest(MODAL); return !!(m && m.querySelector('input[type="password"]')); };
+    const aplica = () => {
+      const root = document.getElementById("root"); if (!root) return;
+      root.querySelectorAll("button").forEach((b) => {
+        if (b.dataset.ro || telaSenha(b)) return;
+        const t = (b.textContent || "").trim(); const ic = b.title || b.getAttribute("aria-label") || "";
+        if (RE.test(t) || /excluir|apagar|remover|editar|duplicar/i.test(ic) || (b.querySelector(ICONES) && !t)) { b.dataset.ro = "1"; b.style.display = "none"; }
+        else if (b.closest(MODAL) && !/^(Fechar|Cancelar|Voltar|✕|×)?$/i.test(t) && !b.disabled) { b.dataset.ro = "1"; b.disabled = true; b.style.cursor = "default"; } // ex.: botões de categoria P/M/G no detalhe
+      });
+      root.querySelectorAll(SEL_CAMPOS).forEach((el) => {
+        if (el.disabled || telaSenha(el)) return; el.disabled = true; el.dataset.ro = "1";
+      });
+    };
+    let raf = 0;
+    const obs = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(aplica); });
+    aplica(); obs.observe(document.getElementById("root"), { childList: true, subtree: true });
+    return () => { obs.disconnect(); cancelAnimationFrame(raf); document.querySelectorAll("[data-ro]").forEach((el) => { el.style.display = ""; el.style.cursor = ""; el.disabled = false; delete el.dataset.ro; }); };
+  }, [ehLeitura]);
   React.useEffect(() => { if (user && user.precisaTrocarSenha) setTrocarSenha(true); if (user) { try { setLidas(JSON.parse(localStorage.getItem("portaldho-lidas-" + user.login)) || []); } catch (e) { setLidas([]); } } }, [user]);
 
   const ativs = React.useMemo(() => P.todasAtividades({ inis, tarefas, ciclos, chamados, lanc }), [inis, tarefas, ciclos, chamados, lanc]);
@@ -133,7 +160,8 @@ function App() {
   const isGestao = user.perfil === "Gestor" || user.perfil === "Administrador";
   const isAdmin = user.perfil === "Administrador";
   const leitura = user.perfil === "Visualizador";
-  const RE_ESCRITA = /^(\+ ?)?(Nova|Novo|Lançar|Cadastrar|Salvar|Excluir|Registrar|Aceitar|Recusar|Concluir|Duplicar|Transformar|Assumir|Carregar dados)/i;
+  const W = (fn) => (leitura ? () => {} : fn); // Visualizador: nenhuma alteração chega aos dados
+  const RE_ESCRITA = /^(\+ ?)?(Nova|Novo|Lançar|Cadastrar|Salvar|Excluir|Registrar|Aceitar|Recusar|Concluir|Duplicar|Transformar|Assumir|Carregar|Zerar|Inserir|Importar|Enviar para|Reenviar|Aprovar|Reprovar|Desdobrar|Converter|Encerrar)/i;
   const guardaLeitura = (e) => { if (!leitura) return; const b = e.target.closest && e.target.closest("button"); if (!b) return; const t = (b.textContent || "").trim(); const ic = b.title || b.getAttribute("aria-label") || ""; if (RE_ESCRITA.test(t) || /excluir|apagar|remover/i.test(ic)) { e.preventDefault(); e.stopPropagation(); alert("Seu perfil é Visualizador: você pode ver tudo, mas não pode criar nem alterar."); } };
   const respAtual = P.respAtendimento(ausencias, P.TODAY);
   const podeAtender = isGestao || user.nome === respAtual;
@@ -182,7 +210,7 @@ function App() {
   const ultimo = (arr, k) => { const v = (arr || []).slice().sort((a, b) => (a.mes || "").localeCompare(b.mes || "")).pop(); return v ? Number(v[k]) || 0 : 0; };
   const canaisResumo = { treinamentos: (canais && canais.treinamentos) || [] };
   const usersAtivos = users.filter((u) => u.ativo !== false);
-  const common = { inis, ativs, users: usersAtivos, user, iniById, abrirAtiv: setDetalheKey, patchAtiv, ausencias, setAusencias, abrirAusencias: () => setAusModal(true) };
+  const common = { inis, ativs, users: usersAtivos, user, iniById, abrirAtiv: setDetalheKey, patchAtiv: W(patchAtiv), ausencias, setAusencias: W(setAusencias), abrirAusencias: () => setAusModal(true), leitura };
 
   return (
     <div style={{ minHeight: "100vh", fontFamily: "var(--font-sans)", background: "var(--canvas)", color: "var(--ink)" }}>
@@ -191,11 +219,11 @@ function App() {
       <main onClickCapture={guardaLeitura} style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: 26 }}>
         {leitura && <div className="no-print" style={{ background: "var(--canvas)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "var(--slate)" }}>Perfil <b>Visualizador</b>: acesso somente para consulta.</div>}
         {view === "painel" && <window.Painel {...common} chamados={chamados} podeAtender={podeAtender} respAtual={respAtual} isAdmin={isAdmin} vazio={!inis.length && !chamados.length} onCarregarExemplo={carregarExemplo} onNavigate={(v, extra) => { if (extra && extra.chamadoId) setChamadoFoco(extra.chamadoId); setView(v); }} />}
-        {view === "iniciativas" && <window.Iniciativas {...common} setInis={setInis} onOpen={onOpen} fNat={fNatIni} setFNat={setFNatIni} chamados={chamados} podeAtender={podeAtender} onAbrirChamado={(id) => { setChamadoFoco(id); setView("atendimentos"); }} />}
-        {view === "atividades" && <window.Atividades {...common} tarefas={tarefas} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} marcos={marcos} setMarcos={setMarcos} />}
-        {view === "cronograma" && <window.Cronograma {...common} selIni={selIni || (inis[0] || {}).id} setSelIni={setSelIni} tarefas={tarefas} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} onBack={() => setView(prevView)} />}
-        {view === "atendimentos" && <window.Atendimentos {...common} chamados={chamados} setChamados={setChamados} setInis={setInis} setTarefas={setTarefas} ciclos={ciclos} setCiclos={setCiclos} onAbrirIni={onOpen} respAtual={respAtual} isGestao={isGestao} isAdmin={isAdmin} foco={chamadoFoco} setFoco={setChamadoFoco} />}
-        {view === "canais" && <window.Canais canais={canais} setCanais={setCanais} leitura={leitura} />}
+        {view === "iniciativas" && <window.Iniciativas {...common} setInis={W(setInis)} onOpen={onOpen} fNat={fNatIni} setFNat={setFNatIni} chamados={chamados} podeAtender={podeAtender} onAbrirChamado={(id) => { setChamadoFoco(id); setView("atendimentos"); }} />}
+        {view === "atividades" && <window.Atividades {...common} tarefas={tarefas} setTarefas={W(setTarefas)} ciclos={ciclos} setCiclos={W(setCiclos)} marcos={marcos} setMarcos={W(setMarcos)} />}
+        {view === "cronograma" && <window.Cronograma {...common} selIni={selIni || (inis[0] || {}).id} setSelIni={setSelIni} tarefas={tarefas} setTarefas={W(setTarefas)} ciclos={ciclos} setCiclos={W(setCiclos)} onBack={() => setView(prevView)} />}
+        {view === "atendimentos" && <window.Atendimentos {...common} chamados={chamados} setChamados={W(setChamados)} setInis={W(setInis)} setTarefas={W(setTarefas)} ciclos={ciclos} setCiclos={W(setCiclos)} onAbrirIni={onOpen} respAtual={respAtual} isGestao={isGestao} isAdmin={isAdmin} foco={chamadoFoco} setFoco={setChamadoFoco} />}
+        {view === "canais" && <window.Canais canais={canais} setCanais={W(setCanais)} leitura={leitura} />}
         {view === "usuarios" && <window.Usuarios users={users} setUsers={setUsers} />}
         {view === "usuarios" && isAdmin && (
           <div style={{ marginTop: 18, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, color: "var(--slate)" }}>
@@ -211,8 +239,8 @@ function App() {
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>Desenvolvido pela área de People Analytics · Pessoas e Cultura</div>
         <button onClick={() => setMinhaSenhaModal(true)} style={{ marginTop: 8, background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 11.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Alterar minha senha</button>
       </footer>
-      {ausModal && <window.AusenciasModal ausencias={ausencias} setAusencias={setAusencias} users={usersAtivos} user={user} podeTodos={isGestao} onClose={() => setAusModal(false)} />}
-      {detalhe && <P.AtividadeDetalheModal a={detalhe} users={usersAtivos} user={user} ausencias={ausencias} onPatch={(p) => patchAtiv(detalhe.key, p)} onDelete={() => deleteAtiv(detalhe.key)} onClose={() => setDetalheKey(null)} />}
+      {ausModal && <window.AusenciasModal ausencias={ausencias} setAusencias={W(setAusencias)} users={usersAtivos} user={user} podeTodos={isGestao} onClose={() => setAusModal(false)} />}
+      {detalhe && <P.AtividadeDetalheModal a={detalhe} users={usersAtivos} user={user} ausencias={ausencias} onPatch={(p) => !leitura && patchAtiv(detalhe.key, p)} onDelete={leitura ? null : () => deleteAtiv(detalhe.key)} onClose={() => setDetalheKey(null)} />}
       {trocarSenha && <window.AlterarSenhaModal user={user} setUsers={setUsers} obrigatorio onClose={(novaSenha) => { if (novaSenha) { setUser({ ...user, senha: novaSenha, precisaTrocarSenha: false }); setTrocarSenha(false); } }} />}
       {minhaSenhaModal && <window.AlterarSenhaModal user={user} setUsers={setUsers} onClose={(novaSenha) => { if (novaSenha) setUser({ ...user, senha: novaSenha, precisaTrocarSenha: false }); setMinhaSenhaModal(false); }} />}
     </div>

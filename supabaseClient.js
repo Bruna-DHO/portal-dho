@@ -5,9 +5,9 @@
 const SUPABASE_URL = "https://dxmrtuhknkggcpqrkkvf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_M-o2EUxtlTC3SKQvKHHP6A_oJ1YNdp4";
 
-// O _ds_bundle.js traz um Supabase FALSO de testes (qa/mock-sb.js) que ocupa window.sb.
-// Por isso só reaproveitamos window.sb se ele for o NOSSO cliente (marcado com __portalDHO);
-// assim não criamos dois clientes ("Multiple GoTrueClient instances") e nunca usamos o falso.
+// Só reaproveitamos window.sb se ele for o NOSSO cliente (marcado com __portalDHO):
+// assim não criamos dois clientes ("Multiple GoTrueClient instances") e nunca usamos outro objeto
+// que esteja em window.sb (o antigo Supabase falso de testes foi removido do _ds_bundle.js na Fase 7).
 if (!(window.sb && window.sb.__portalDHO)) {
   window.sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
