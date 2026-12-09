@@ -41,7 +41,11 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }
 
   const faseStatusColor = { "Concluído": "var(--success)", "Em andamento": "var(--info)", "Não iniciado": "var(--muted)" };
 
-  const exportarEntregaveis = () => exportCSV("status-report-entregaveis.csv", ["Entregável", "Iniciativa", "Quantidade", "Responsável", "Status", "Data"], lancF.map((l) => [l.titulo, l.ini ? iniById(l.ini).nome : l.grupo, qtd(l), l.resp, l.status, l.dataPub || l.entrega || l.prazo || ""]));
+  const origemDe = (x) => (x.kind === "cha" ? "Atendimento" : x.kind === "lan" ? "Lançamento" : "Ciclo");
+  const exportarEntregaveis = () => exportCSV("status-report-atividades.csv", ["Atividade", "Iniciativa", "Tipo", "Quantidade", "Responsável", "Status", "Data"], [
+    ...tarefasF.filter((t) => t.nivel !== 0).map((t) => [t.nome, iniById(t.ini).nome, "Projeto", qtd(t), t.resp, t.status, t.e || t.s || ""]),
+    ...lancF.map((l) => [l.titulo, l.ini ? iniById(l.ini).nome : l.grupo, origemDe(l), qtd(l), l.resp, l.status, l.dataPub || l.entrega || l.prazo || ""]),
+  ].map((r) => [...r.slice(0, 6), r[6] ? fmtY(r[6]) : ""]));
 
   const KpiRow = ({ nome, referencia, resultado, status }) => (
     <tr style={{ borderTop: "1px solid var(--line)" }}>
