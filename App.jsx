@@ -177,8 +177,8 @@ function App() {
     { key: "report", label: "Report", icon: navIcon("report", "file-text") },
   ];
 
-  const reportLanc = ativs.filter((a) => a.kind === "eta" || a.kind === "lan").map((a) => ({ id: a.id, ini: a.iniId, titulo: a.titulo, resp: a.resp, cx: a.cx, vol: 1, dataPub: a.e, prazo: a.e, entrega: P.concluido(a.status) ? a.e : "", status: a.statusView }));
-  const reportTarefas = ativs.filter((a) => a.kind === "tar").map((a) => ({ ...a.raw, cx: a.cx, status: a.statusView, nivel: 1 }));
+  const reportLanc = ativs.filter((a) => a.kind === "eta" || a.kind === "lan" || a.kind === "cha").map((a) => ({ id: a.id, ini: a.iniId, grupo: a.grupo, kind: a.kind, titulo: a.titulo, resp: a.resp, cx: a.cx, vol: a.vol, dataPub: a.e, prazo: a.e, entrega: P.concluido(a.status) ? a.e : "", status: a.statusView }));
+  const reportTarefas = ativs.filter((a) => a.kind === "tar").map((a) => ({ ...a.raw, cx: a.cx, status: a.statusView, nivel: a.fase ? 0 : 1, vol: a.vol }));
   const ultimo = (arr, k) => { const v = (arr || []).slice().sort((a, b) => (a.mes || "").localeCompare(b.mes || "")).pop(); return v ? Number(v[k]) || 0 : 0; };
   const canaisResumo = { treinamentos: (canais && canais.treinamentos) || [] };
   const usersAtivos = users.filter((u) => u.ativo !== false);
@@ -204,7 +204,7 @@ function App() {
             <button onClick={zerarDados} style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid var(--danger)", background: "#fff", cursor: "pointer", fontFamily: "var(--font-sans)", fontWeight: 700, color: "var(--danger)" }}>Zerar dados</button>
           </div>
         )}
-        {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} canais={canaisResumo} />}
+        {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} ciclos={ciclos} canais={canaisResumo} />}
       </main>
       <footer className="no-print" style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: "20px 26px 30px", textAlign: "center" }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>Portal Gestão de Pessoas e Cultura | DHO</div>

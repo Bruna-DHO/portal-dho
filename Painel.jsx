@@ -13,8 +13,9 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
   const ativsF = ativs.filter(passa);
   const inisF = fIni ? inis.filter((i) => i.id === fIni) : inis;
 
-  const allPts = ativsF.map((a) => ({ ...a, pontos: 1 }));
+  const allPts = ativsF.map((a) => ({ ...a, pontos: a.vol || 0 })); // volume = soma das quantidades (fases não contam)
   const totalAtivs = allPts.length;
+  const volumeTotal = allPts.reduce((s, x) => s + x.pontos, 0);
   const entregues = ativsF.filter((a) => P.concluido(a.status)).length;
   const comPrazo = ativsF.filter((a) => a.e && a.e <= TODAY);
   const pctPrazo = comPrazo.length ? Math.round((comPrazo.filter((a) => P.concluido(a.status)).length / comPrazo.length) * 100) : 0;
@@ -135,7 +136,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
         <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
           <div style={{ fontSize: 40, fontWeight: 800, color: "var(--blue-dark)", lineHeight: 1 }}>{pctPrazo}%</div>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.6, flex: "1 1 320px" }}>
-            das atividades com prazo vencido foram concluídas. A operação mantém <b>{projAtivos}</b> projeto(s), <b>{progAtivos}</b> programa(s) e <b>{procAbertos}</b> processo(s), com <b>{totalAtivs}</b> atividade(s) no filtro{bloqueadas.length ? <> · <b style={{ color: "var(--orange)" }}>{bloqueadas.length}</b> aguardando terceiros</> : ""}{aprovPendentes.length ? <> · <b style={{ color: "var(--orange)" }}>{aprovPendentes.length}</b> aguardando aprovação</> : ""}.
+            das atividades com prazo vencido foram concluídas. A operação mantém <b>{projAtivos}</b> projeto(s), <b>{progAtivos}</b> programa(s) e <b>{procAbertos}</b> processo(s), com <b>{totalAtivs}</b> atividade(s) no filtro, somando <b>{volumeTotal}</b> execução(ões){bloqueadas.length ? <> · <b style={{ color: "var(--orange)" }}>{bloqueadas.length}</b> aguardando terceiros</> : ""}{aprovPendentes.length ? <> · <b style={{ color: "var(--orange)" }}>{aprovPendentes.length}</b> aguardando aprovação</> : ""}.
           </p>
         </div>
       </Card>
@@ -188,7 +189,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
 
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
         <Card style={{ padding: 18, flex: "1 1 260px" }}>
-          <SectionHeader>Atividades por natureza</SectionHeader>
+          <SectionHeader>Volume por natureza (execuções)</SectionHeader>
           {mixNat.map((m) => (
             <div key={m.n} style={{ marginBottom: 11 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 4 }}><span style={{ fontWeight: 600, color: natColor[m.n] }}>{P.NAT_LABEL[m.n]}</span><b>{m.v}</b></div>

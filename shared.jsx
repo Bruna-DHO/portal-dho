@@ -63,7 +63,7 @@ const USERS0 = [
 const gerarSenha = () => rnd(6);
 
 /* ===== Log de alterações ===== */
-const LOG_LABELS = { resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
+const LOG_LABELS = { vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
 const fmtVal = (v) => { if (v === true) return "Sim"; if (v === false) return "Não"; if (v == null || v === "") return "—"; if (typeof v === "object") return v.status || "—"; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtY(v); return String(v); };
 function aplicarPatch(obj, patch, por) {
   const log = [...(obj.log || [])];
@@ -77,6 +77,10 @@ function aplicarPatch(obj, patch, por) {
   });
   return { ...obj, ...patch, log: log.slice(-60) };
 }
+
+/* ===== Quantidade (quantas vezes a atividade foi realizada) — inteiro >= 1, padrão 1 ===== */
+const qtdDe = (x) => Math.max(1, Math.round(Number(x && x.vol) || 1));
+const ehFase = (x) => !!x && (x.nivel === 0 || x.nivel === "0");
 
 /* ===== Aprovação ===== */
 function aprovStatus(r) { if (!r || !r.precisaAprovacao) return null; const a = r.aprovacao; return a && a.status ? a.status : "Pendente envio"; }
@@ -106,6 +110,8 @@ function todasAtividades({ inis, tarefas, ciclos, chamados, lanc }) {
     const dep = a.raw.dependeDe && byGroup[a.kind + a.grupoId][a.raw.dependeDe];
     a.depAguardando = dep && !concluido(dep.status) ? dep : null;
     a.pendenteAceite = !!a.raw.nova && !a.raw.aceita && !a.raw.recusada;
+    a.fase = ehFase(a.raw);
+    a.vol = a.fase ? 0 : qtdDe(a.raw);
   });
   return out;
 }
@@ -279,6 +285,14 @@ function CategoriaPicker({ value, onChange, compact }) {
   );
 }
 
+/* Campo de quantidade: aceita só inteiros >= 1; grava ao sair do campo ou com Enter (vazio/inválido volta ao valor anterior). */
+function QtdInput({ value, onCommit, style, title }) {
+  const [txt, setTxt] = React.useState(String(value));
+  React.useEffect(() => { setTxt(String(value)); }, [value]);
+  const commit = () => { const n = Math.round(Number(String(txt).replace(",", "."))); if (Number.isFinite(n) && n >= 1) { if (n !== value) onCommit(n); setTxt(String(n)); } else setTxt(String(value)); };
+  return <input type="number" min="1" step="1" inputMode="numeric" title={title || "Quantas vezes foi realizada (ex.: montar kit para 10 kits = 10)"} aria-label="Quantidade" style={style} value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />;
+}
+
 function F({ label, children, span }) { return <div style={{ gridColumn: span ? "1 / -1" : "auto" }}><div style={{ fontSize: 11, fontWeight: 700, color: "var(--slate)", marginBottom: 4 }}>{label}</div>{children}</div>; }
 
 function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, onDelete }) {
@@ -317,6 +331,7 @@ function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, on
         <F label="Status"><select style={inputBase} value={a.status} onChange={(e) => onPatch({ status: e.target.value })}>{STATUS_ATV.map((s) => <option key={s}>{s}</option>)}</select></F>
                 <F label="Início"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.pedido || "") : (r.s || "")} onChange={(e) => onPatch(a.kind === "lan" ? { pedido: e.target.value } : { s: e.target.value, e: !r.e || r.e < e.target.value ? e.target.value : r.e })} /></F>
         <F label="Fim"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.prazo || "") : (r.e || "")} onChange={(e) => onPatch(a.kind === "lan" ? { prazo: e.target.value } : { e: e.target.value })} /></F>
+        <F label="Quantidade (vezes realizada)">{a.fase ? <div style={{ ...inputBase, color: "var(--muted)" }}>— (fase)</div> : <QtdInput value={qtdDe(r)} onCommit={(v) => onPatch({ vol: v })} style={inputBase} />}</F>
       </div>
       <div style={secTitle}>Categoria</div>
       <CategoriaPicker value={a.cx} onChange={(v) => onPatch({ cx: v })} compact />
@@ -405,4 +420,4 @@ function gerarExemplo() {
 }
 const CANAIS_VAZIO = { treinamentos: [] };
 
-window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };
+window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };

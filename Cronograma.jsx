@@ -58,6 +58,11 @@ function DependenciaCell({ value, options, aguardando, onChange }) {
     </div>
   );
 }
+function QtdCell({ a, onPatch }) {
+  const P = window.PortalUI;
+  if (a.fase) return <div style={{ ...cellStyle, color: "var(--muted)", textAlign: "center" }}>—</div>;
+  return <P.QtdInput value={P.qtdDe(a.raw)} onCommit={(v) => onPatch({ vol: v })} style={{ ...cellStyle, textAlign: "right" }} />;
+}
 function RowActions({ a, abrirAtiv, onDelete }) {
   const { Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const { Icon } = window.PortalUI;
@@ -75,8 +80,9 @@ function CicloCard({ ciclo, ativsCiclo, users, user, ausencias, patchAtiv, abrir
   const lista = ativsCiclo.slice().sort((a, b) => String(a.raw.s || a.s || "9999").localeCompare(String(b.raw.s || b.s || "9999")) || String(a.raw.e || "").localeCompare(String(b.raw.e || "")) || (a.raw.criadoTs || 0) - (b.raw.criadoTs || 0));
   const conc = ativsCiclo.filter((e) => concluido(e.status)).length;
   const pct = ativsCiclo.length ? conc / ativsCiclo.length : 0;
+  const execs = ativsCiclo.reduce((s, a) => s + (a.vol || 0), 0);
   const pa = (a, p) => patchAtiv(a.key, p);
-  const addEtapa = () => setCiclos((prev) => prev.map((c) => c.id === ciclo.id ? { ...c, etapas: [...c.etapas, { id: uid("E"), nome: "Nova atividade", resp: user.nome, s: TODAY, e: TODAY, status: "Não iniciado", cx: "P", aceita: true, criadoPor: user.nome, criadoTs: Date.now() }] } : c));
+  const addEtapa = () => setCiclos((prev) => prev.map((c) => c.id === ciclo.id ? { ...c, etapas: [...c.etapas, { id: uid("E"), nome: "Nova atividade", resp: user.nome, s: TODAY, e: TODAY, status: "Não iniciado", cx: "P", vol: 1, aceita: true, criadoPor: user.nome, criadoTs: Date.now() }] } : c));
   const delEtapa = (id) => setCiclos((prev) => prev.map((c) => c.id === ciclo.id ? { ...c, etapas: c.etapas.filter((e) => e.id !== id) } : c));
   const delCiclo = () => confirm(`Excluir o ciclo "${ciclo.ciclo}" e suas atividades?`) && setCiclos((prev) => prev.filter((c) => c.id !== ciclo.id));
   const th = { fontSize: 10.5, fontWeight: 700, color: "var(--slate)", textTransform: "uppercase", letterSpacing: ".3px", padding: "6px 8px", textAlign: "left" };
@@ -84,7 +90,7 @@ function CicloCard({ ciclo, ativsCiclo, users, user, ausencias, patchAtiv, abrir
     <Card style={{ padding: 18, marginBottom: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
         <input style={{ ...cellStyle, fontWeight: 800, fontSize: 15, width: 220 }} value={ciclo.ciclo} onFocus={focusCell} onBlur={blurCell} onChange={(e) => setCiclos((prev) => prev.map((c) => c.id === ciclo.id ? { ...c, ciclo: e.target.value } : c))} />
-        <span style={{ fontSize: 12, color: "var(--slate)" }}>{conc}/{ativsCiclo.length} concluídas</span>
+        <span style={{ fontSize: 12, color: "var(--slate)" }}>{conc}/{ativsCiclo.length} concluídas · <b>{execs}</b> execuç{execs === 1 ? "ão" : "ões"}</span>
         <div style={{ width: 140 }}><ProgressBar pct={pct} color="var(--nat-programa)" width={"100%"} /></div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           <Button variant="ghost" icon={<Icon name="plus" size={14} />} style={{ padding: "6px 11px", fontSize: 12 }} onClick={addEtapa}>Atividade</Button>
@@ -93,13 +99,14 @@ function CicloCard({ ciclo, ativsCiclo, users, user, ausencias, patchAtiv, abrir
         </div>
       </div>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-sans)", minWidth: 900 }}>
-          <thead><tr style={{ borderBottom: "1px solid var(--line)" }}>{["ID", "Atividade", "Início", "Fim", "Responsável", "Categoria", "Depende de", "Status", ""].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-sans)", minWidth: 970 }}>
+          <thead><tr style={{ borderBottom: "1px solid var(--line)" }}>{["ID", "Atividade", "Qtd", "Início", "Fim", "Responsável", "Categoria", "Depende de", "Status", ""].map((h) => <th key={h} style={h === "Qtd" ? { ...th, textAlign: "right" } : th}>{h}</th>)}</tr></thead>
           <tbody>
             {lista.map((a, idx) => (
               <tr key={a.key} style={{ borderTop: "1px solid var(--canvas)", background: a.pendenteAceite ? "var(--soft-orange)" : "transparent" }}>
                 <td style={{ padding: "4px 8px", fontSize: 10.5, color: "var(--muted)", fontFamily: "monospace", width: 40 }}>E{idx + 1}</td>
                 <td style={{ padding: 2, minWidth: 180 }}><input style={cellStyle} value={a.titulo} onFocus={focusCell} onBlur={blurCell} onChange={(ev) => pa(a, { nome: ev.target.value })} /><div style={{ paddingLeft: 8 }}><AprovChip status={a.aprov} /></div></td>
+                <td style={{ padding: 2, width: 70 }}><QtdCell a={a} onPatch={(p) => pa(a, p)} /></td>
                 <td style={{ padding: 2, width: 130 }}><input type="date" style={cellStyle} value={a.raw.s || ""} onFocus={focusCell} onBlur={blurCell} onChange={(ev) => pa(a, { s: ev.target.value, e: !a.raw.e || a.raw.e < ev.target.value ? ev.target.value : a.raw.e })} /></td>
                 <td style={{ padding: 2, width: 130 }}><input type="date" style={cellStyle} value={a.raw.e || ""} onFocus={focusCell} onBlur={blurCell} onChange={(ev) => pa(a, { e: ev.target.value })} /></td>
                 <td style={{ padding: 2, width: 170 }}><RespSelect value={a.resp} users={users} ausencias={ausencias} s={a.s} e={a.e} onChange={(ev) => pa(a, respPatch(ev.target.value, user.nome))} /></td>
@@ -109,7 +116,7 @@ function CicloCard({ ciclo, ativsCiclo, users, user, ausencias, patchAtiv, abrir
                 <td style={{ padding: 2, width: 70 }}><RowActions a={a} abrirAtiv={abrirAtiv} onDelete={() => delEtapa(a.id)} /></td>
               </tr>
             ))}
-            {ativsCiclo.length === 0 && <tr><td colSpan={9} style={{ padding: 16, textAlign: "center", color: "var(--muted)", fontSize: 12.5 }}>Ciclo sem atividades.</td></tr>}
+            {ativsCiclo.length === 0 && <tr><td colSpan={10} style={{ padding: 16, textAlign: "center", color: "var(--muted)", fontSize: 12.5 }}>Ciclo sem atividades.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -124,14 +131,14 @@ function NovoCicloModal({ iniciativa, base, users, user, ausencias, onSave, onCl
   const baseIni = base && base.etapas.length ? base.etapas.reduce((m, e) => (e.s && e.s < m ? e.s : m), base.etapas[0].s || TODAY) : TODAY;
   const [label, setLabel] = React.useState(sugerirNome());
   const [inicio, setInicio] = React.useState(base ? addDays(baseIni, 7) : TODAY);
-  const copiadas = base ? base.etapas.map((e) => ({ id: uid("E"), nome: e.nome, resp: e.resp, dS: e.s ? daysBetween(baseIni, e.s) : 0, dur: e.s && e.e ? daysBetween(e.s, e.e) : 0, cx: e.cx || "P", precisaAprovacao: !!e.precisaAprovacao, depIdx: e.dependeDe ? base.etapas.findIndex((x) => x.id === e.dependeDe) : -1 })) : [];
+  const copiadas = base ? base.etapas.map((e) => ({ id: uid("E"), nome: e.nome, resp: e.resp, dS: e.s ? daysBetween(baseIni, e.s) : 0, dur: e.s && e.e ? daysBetween(e.s, e.e) : 0, cx: e.cx || "P", vol: window.PortalUI.qtdDe(e), precisaAprovacao: !!e.precisaAprovacao, depIdx: e.dependeDe ? base.etapas.findIndex((x) => x.id === e.dependeDe) : -1 })) : [];
   const [modo, setModo] = React.useState(base && copiadas.length ? "copiar" : "vazio");
   const [etapas, setEtapas] = React.useState(base && copiadas.length ? copiadas : []);
   const trocarModo = (m) => { setModo(m); setEtapas(m === "copiar" ? copiadas : []); };
   const setEtapa = (id, k, v) => setEtapas((prev) => prev.map((e) => e.id === id ? { ...e, [k]: v } : e));
   const salvar = () => {
     if (!label) return;
-    const rows = etapas.map((e) => ({ id: e.id, nome: e.nome, resp: e.resp, s: addDays(inicio, e.dS), e: addDays(inicio, e.dS + e.dur), status: "Não iniciado", cx: e.cx || "P", precisaAprovacao: e.precisaAprovacao, nova: e.resp !== user.nome, aceita: e.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() }));
+    const rows = etapas.map((e) => ({ id: e.id, nome: e.nome, resp: e.resp, s: addDays(inicio, e.dS), e: addDays(inicio, e.dS + e.dur), status: "Não iniciado", cx: e.cx || "P", vol: window.PortalUI.qtdDe(e), precisaAprovacao: e.precisaAprovacao, nova: e.resp !== user.nome, aceita: e.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() }));
     rows.forEach((r, i) => { const d = etapas[i].depIdx; if (d >= 0 && rows[d]) r.dependeDe = rows[d].id; });
     onSave({ id: uid("CI"), ini: iniciativa.id, ciclo: label, etapas: rows });
   };
@@ -144,17 +151,18 @@ function NovoCicloModal({ iniciativa, base, users, user, ausencias, onSave, onCl
       {base && copiadas.length > 0 && <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>{[["copiar", `Copiar atividades de "${base.ciclo}"`], ["vazio", "Começar vazio e lançar uma a uma"]].map(([v, l]) => <button key={v} onClick={() => trocarModo(v)} style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid " + (modo === v ? "var(--blue-dark)" : "var(--line)"), background: modo === v ? "var(--soft-blue)" : "#fff", color: modo === v ? "var(--blue-dark)" : "var(--slate)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>{l}</button>)}</div>}
       <div style={{ fontSize: 11, fontWeight: 700, color: "var(--slate)", textTransform: "uppercase", letterSpacing: ".3px", margin: "6px 0 8px" }}>Atividades do ciclo</div>
       {etapas.length === 0 && <div style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 8 }}>Nenhuma atividade ainda. Crie o ciclo e lance as atividades uma a uma pelo botão "+ Atividade" (elas ficam em ordem de data), ou adicione aqui.</div>}
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1.4fr) 120px 110px 28px", gap: 6, fontSize: 10.5, color: "var(--muted)", fontWeight: 700, marginBottom: 4 }}><span>Atividade</span><span>Responsável</span><span>Categoria</span><span>Datas</span><span></span></div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) 64px minmax(0,1.4fr) 120px 110px 28px", gap: 6, fontSize: 10.5, color: "var(--muted)", fontWeight: 700, marginBottom: 4 }}><span>Atividade</span><span>Qtd</span><span>Responsável</span><span>Categoria</span><span>Datas</span><span></span></div>
       {etapas.map((e) => (
-        <div key={e.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1.4fr) 120px 110px 28px", gap: 6, marginBottom: 6, alignItems: "center" }}>
+        <div key={e.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) 64px minmax(0,1.4fr) 120px 110px 28px", gap: 6, marginBottom: 6, alignItems: "center" }}>
           <input style={inputBase} value={e.nome} onChange={(ev) => setEtapa(e.id, "nome", ev.target.value)} />
+          <window.PortalUI.QtdInput value={window.PortalUI.qtdDe(e)} onCommit={(v) => setEtapa(e.id, "vol", v)} style={{ ...inputBase, textAlign: "right", padding: "8px 6px" }} />
           <select style={{ ...inputBase, color: window.PortalUI.ausenteEm(ausencias, e.resp, addDays(inicio, e.dS), addDays(inicio, e.dS + e.dur)) ? "var(--danger)" : "var(--ink)" }} value={e.resp} onChange={(ev) => setEtapa(e.id, "resp", ev.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{window.PortalUI.rotuloResp(u, ausencias, addDays(inicio, e.dS), addDays(inicio, e.dS + e.dur))}</option>)}</select>
           <select style={inputBase} value={e.cx || "P"} onChange={(ev) => setEtapa(e.id, "cx", ev.target.value)}>{window.PortalUI.CATEGORIAS.map((k) => <option key={k.v} value={k.v}>{k.v} · {k.nome}</option>)}</select>
           <span style={{ fontSize: 11.5, color: "var(--slate)" }}>{window.PortalUI.fmtPeriodo(addDays(inicio, e.dS), addDays(inicio, e.dS + e.dur))}</span>
           <button onClick={() => setEtapas((p) => p.filter((x) => x.id !== e.id))} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--danger)" }} title="Remover"><Icon name="x" size={15} /></button>
         </div>
       ))}
-      <button onClick={() => setEtapas((p) => [...p, { id: uid("E"), nome: "Nova atividade", resp: user.nome, dS: p.length, dur: 0, cx: "P", depIdx: -1 }])} style={{ background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", padding: "4px 0", fontFamily: "var(--font-sans)" }}>+ adicionar atividade</button>
+      <button onClick={() => setEtapas((p) => [...p, { id: uid("E"), nome: "Nova atividade", resp: user.nome, dS: p.length, dur: 0, cx: "P", vol: 1, depIdx: -1 }])} style={{ background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", padding: "4px 0", fontFamily: "var(--font-sans)" }}>+ adicionar atividade</button>
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
         <Button variant="primary" onClick={salvar} style={{ flex: 1, justifyContent: "center" }}>Criar ciclo</Button>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -190,7 +198,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
   if (isCiclo) {
     const ciclosIni = ciclos.filter((c) => c.ini === selIni);
     const ultimo = ciclosIni[ciclosIni.length - 1];
-    const exportar = () => { const rows = []; ciclosIni.forEach((c) => ativs.filter((a) => a.cicloId === c.id).forEach((a) => rows.push([c.ciclo, a.titulo, a.resp, P.catLabel(a.cx), fmtY(a.s), fmtY(a.e), a.statusView]))); exportCSV(`ciclos-${item.nome}.csv`, ["Ciclo", "Atividade", "Responsável", "Categoria", "Início", "Fim", "Status"], rows); };
+    const exportar = () => { const rows = []; ciclosIni.forEach((c) => ativs.filter((a) => a.cicloId === c.id).forEach((a) => rows.push([c.ciclo, a.titulo, a.vol, a.resp, P.catLabel(a.cx), fmtY(a.s), fmtY(a.e), a.statusView]))); exportCSV(`ciclos-${item.nome}.csv`, ["Ciclo", "Atividade", "Quantidade", "Responsável", "Categoria", "Início", "Fim", "Status"], rows); };
     return (
       <div>
         <Header titulo="Ciclos" desc="Programas e processos não usam cronograma/Gantt — cada ciclo (turma/edição) tem sua própria lista de etapas. Para o próximo, duplique o anterior e só ajuste datas e pessoas.">
@@ -211,8 +219,9 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
   const conc = ts.filter((t) => P.concluido(t.status)).length;
   const pct = ts.length ? conc / ts.length : 0;
   const dur = item.ini && item.fim ? daysBetween(item.ini, item.fim) : 0;
-  const exportar = () => exportCSV(`cronograma-${item.nome}.csv`, ["ID", "Atividade", "Status", "Responsável", "Categoria", "Início", "Fim", "Dias"], ts.map((t) => [t.wbs, t.titulo, t.statusView, t.resp, P.catLabel(t.cx), fmtY(t.s), fmtY(t.e), t.s && t.e ? daysBetween(t.s, t.e) + 1 : ""]));
-  const novaLinha = () => setTarefas((prev) => [...prev, { id: uid("T"), ini: selIni, nome: "Nova atividade", resp: user.nome, cx: "P", s: TODAY, e: TODAY, status: "Não iniciado", aceita: true, criadoPor: user.nome, criadoTs: Date.now() }]);
+  const execs = ts.reduce((s, t) => s + (t.vol || 0), 0);
+  const exportar = () => exportCSV(`cronograma-${item.nome}.csv`, ["ID", "Atividade", "Quantidade", "Status", "Responsável", "Categoria", "Início", "Fim", "Dias"], ts.map((t) => [t.wbs, t.titulo, t.fase ? "—" : t.vol, t.statusView, t.resp, P.catLabel(t.cx), fmtY(t.s), fmtY(t.e), t.s && t.e ? daysBetween(t.s, t.e) + 1 : ""]));
+  const novaLinha = () => setTarefas((prev) => [...prev, { id: uid("T"), ini: selIni, nome: "Nova atividade", resp: user.nome, cx: "P", vol: 1, s: TODAY, e: TODAY, status: "Não iniciado", aceita: true, criadoPor: user.nome, criadoTs: Date.now() }]);
   const Stat = ({ label, val }) => <div><div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>{label}</div><div style={{ fontSize: 15, fontWeight: 800, color: "var(--ink)" }}>{val}</div></div>;
   return (
     <div>
@@ -225,19 +234,20 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
           <div style={{ fontWeight: 800, fontSize: 17 }}>{item.nome}</div><NatureBadge nature="Projeto" /><StatusBadge status={item.status} />
         </div>
         <div style={{ display: "flex", gap: 28, flexWrap: "wrap", fontFamily: "var(--font-sans)" }}>
-          <Stat label="Início" val={fmtY(item.ini)} /><Stat label="Fim previsto" val={fmtY(item.fim)} /><Stat label="Duração" val={dur + " dias"} /><Stat label="Atividades" val={ts.length} />
+          <Stat label="Início" val={fmtY(item.ini)} /><Stat label="Fim previsto" val={fmtY(item.fim)} /><Stat label="Duração" val={dur + " dias"} /><Stat label="Atividades" val={ts.length} /><Stat label="Total de execuções" val={execs} /><Stat label="Responsável" val={item.resp ? nomeCurto(item.resp) : "—"} />
           <div><div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>Conclusão</div><ProgressBar pct={pct} color="var(--nat-projeto)" width={100} /></div>
         </div>
       </Card>
       <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, fontFamily: "var(--font-sans)", minWidth: 960 }}>
-            <thead><tr style={{ background: "var(--blue-dark)", color: "#fff", textAlign: "left" }}>{["ID", "Atividade", "Status", "Responsável", "Categoria", "Depende de", "Início", "Fim", ""].map((h) => <th key={h} style={{ padding: "9px 10px", fontSize: 11, fontWeight: 700 }}>{h}</th>)}</tr></thead>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, fontFamily: "var(--font-sans)", minWidth: 1030 }}>
+            <thead><tr style={{ background: "var(--blue-dark)", color: "#fff", textAlign: "left" }}>{["ID", "Atividade", "Qtd", "Status", "Responsável", "Categoria", "Depende de", "Início", "Fim", ""].map((h) => <th key={h} style={{ padding: "9px 10px", fontSize: 11, fontWeight: 700, textAlign: h === "Qtd" ? "right" : "left" }}>{h}</th>)}</tr></thead>
             <tbody>
               {ts.map((t) => (
                 <tr key={t.key} style={{ borderTop: "1px solid var(--line)", background: t.pendenteAceite ? "var(--soft-orange)" : "#fff" }}>
                   <td style={{ padding: "6px 10px", fontSize: 11, color: "var(--muted)", fontFamily: "monospace", width: 36 }}>{t.wbs}</td>
                   <td style={{ padding: 2, minWidth: 200 }}><input style={{ ...cellStyle, fontWeight: 500 }} value={t.titulo} onFocus={focusCell} onBlur={blurCell} onChange={(e) => pa(t, { nome: e.target.value })} /><div style={{ paddingLeft: 8 }}><AprovChip status={t.aprov} /></div></td>
+                  <td style={{ padding: 2, width: 70 }}><QtdCell a={t} onPatch={(p) => pa(t, p)} /></td>
                   <td style={{ padding: 2, width: 160 }}><StatusSelect value={t.status} onChange={(e) => pa(t, { status: e.target.value })} />{t.atrasada && <div style={{ fontSize: 9.5, color: "var(--danger)", fontWeight: 700, paddingLeft: 8 }}>prazo vencido</div>}</td>
                   <td style={{ padding: 2, width: 170 }}><RespSelect value={t.resp} users={users} ausencias={ausencias} s={t.s} e={t.e} onChange={(e) => pa(t, respPatch(e.target.value, user.nome))} /></td>
                   <td style={{ padding: 2, width: 130 }}><CategoriaSelect value={t.cx} onChange={(e) => pa(t, { cx: e.target.value })} /></td>
@@ -247,7 +257,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
                   <td style={{ padding: 2, width: 70 }}><RowActions a={t} abrirAtiv={abrirAtiv} onDelete={() => setTarefas((prev) => prev.filter((x) => x.id !== t.id))} /></td>
                 </tr>
               ))}
-              {ts.length === 0 && <tr><td colSpan={9} style={{ padding: 18, textAlign: "center", color: "var(--muted)" }}>Sem atividades. Use "Nova atividade".</td></tr>}
+              {ts.length === 0 && <tr><td colSpan={10} style={{ padding: 18, textAlign: "center", color: "var(--muted)" }}>Sem atividades. Use "Nova atividade".</td></tr>}
             </tbody>
           </table>
         </div>

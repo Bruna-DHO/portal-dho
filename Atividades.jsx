@@ -108,7 +108,7 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
       <div style={{ width: 86, fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>{fmtPeriodo(a.s, a.e)}</div>
       <NatChip nat={a.nat} />
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{a.titulo}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{a.titulo}{a.vol > 1 && <span title={"Quantidade: " + a.vol} style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", background: "var(--soft-blue)", borderRadius: 10, padding: "1px 7px" }}>×{a.vol}</span>}</div>
         <div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>{[a.grupo, a.sub].filter(Boolean).join(" · ")}<AprovChip status={a.aprov} />{a.depAguardando && <Chip color="var(--warning)" bg="var(--soft-orange)" icon="link">aguarda {nomeCurto(a.depAguardando.resp)}: {a.depAguardando.titulo}</Chip>}</div>
       </div>
       <div style={{ fontSize: 12, color: "var(--slate)", width: 120, textAlign: "right" }}>{nomeCurto(a.resp)}</div>

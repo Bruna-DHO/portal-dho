@@ -100,12 +100,13 @@ function AusenciasModal({ ausencias, setAusencias, users, user, podeTodos, onClo
 function DesdobrarModal({ users, user, ausencias, onSave, onClose }) {
   const { Modal, Field, Input, Select, Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const { uid, TODAY, CategoriaPicker, rotuloResp, ausenteEm, confirmaResp } = window.PortalUI;
-  const [f, setF] = React.useState({ nome: "", resp: "", s: TODAY, e: TODAY, cx: "" });
+  const [f, setF] = React.useState({ nome: "", resp: "", s: TODAY, e: TODAY, cx: "", vol: 1 });
   const set = (k, v) => setF((p) => ({ ...p, [k]: v, ...(k === "s" && p.e < v ? { e: v } : {}) }));
-  const salvar = () => { if (!f.nome || !f.resp || !f.cx) return; if (!confirmaResp(ausencias, f.resp, f.s, f.e)) return; onSave({ id: uid("ATV"), ...f, status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() }); };
+  const salvar = () => { if (!f.nome || !f.resp || !f.cx) return; if (!confirmaResp(ausencias, f.resp, f.s, f.e)) return; onSave({ id: uid("ATV"), ...f, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() }); };
   return (
     <Modal title="Desdobrar em atividade" sub="A atividade entra na agenda do responsável (em Atividades) com estas datas." onClose={onClose} width={600}>
-      <Field label="Atividade"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="ex.: Gravar vídeo com equipe de vendas" /></Field>
+      <Field label="Atividade"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="ex.: Montar kits de integração" /></Field>
+      <Field label="Quantidade (vezes realizada)"><Input type="number" min="1" step="1" inputMode="numeric" value={f.vol} onChange={(e) => set("vol", e.target.value === "" ? "" : Number(e.target.value))} onBlur={() => set("vol", window.PortalUI.qtdDe(f))} style={{ maxWidth: 160 }} /><div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 4 }}>Ex.: "Montar kit" para 10 kits = 10.</div></Field>
       <div style={{ display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}><Field label="Responsável"><Select value={f.resp} onChange={(e) => set("resp", e.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, f.s, f.e)}</option>)}</Select></Field></div>
       </div>
@@ -214,7 +215,7 @@ function ChamadoDetalhe({ chamado, ativs, inis, users, user, ausencias, isGestao
             {lista.map((a) => (
               <div key={a.key} onClick={() => abrirAtiv(a.key)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderTop: "1px solid var(--line)", cursor: "pointer", flexWrap: "wrap" }}>
                 <div style={{ width: 86, fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>{fmtPeriodo(a.s, a.e)}</div>
-                <div style={{ flex: "1 1 180px" }}><div style={{ fontWeight: 600, fontSize: 13.5 }}>{a.titulo}</div><div style={{ display: "flex", gap: 6, marginTop: 2 }}><AprovChip status={a.aprov} />{a.pendenteAceite && <Chip color="var(--orange)" bg="var(--soft-orange)">aguardando aceite</Chip>}</div></div>
+                <div style={{ flex: "1 1 180px" }}><div style={{ fontWeight: 600, fontSize: 13.5 }}>{a.titulo}{a.vol > 1 && <span title={"Quantidade: " + a.vol} style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", background: "var(--soft-blue)", borderRadius: 10, padding: "1px 7px" }}>×{a.vol}</span>}</div><div style={{ display: "flex", gap: 6, marginTop: 2 }}><AprovChip status={a.aprov} />{a.pendenteAceite && <Chip color="var(--orange)" bg="var(--soft-orange)">aguardando aceite</Chip>}</div></div>
                 <div style={{ fontSize: 12, color: "var(--slate)", width: 120 }}>{nomeCurto(a.resp)}</div>
                 <StatusBadge status={a.statusView} />
                 <Icon name="chevron-right" size={16} color="var(--muted)" />

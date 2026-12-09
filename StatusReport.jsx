@@ -1,6 +1,6 @@
-function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
+function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }) {
   const { Card, Button, StatusBadge, ProgressBar, Select } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
-  const { Icon, fmtY, fmt, addDays, TODAY, exportCSV } = window.PortalUI;
+  const { Icon, fmtY, fmt, addDays, TODAY, exportCSV, qtdDe, concluido, NAT_LABEL } = window.PortalUI;
   const [fIni, setFIni] = React.useState("");
   const [fResp, setFResp] = React.useState("");
   const [fDe, setFDe] = React.useState("");
@@ -27,9 +27,21 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
   const bloqueadas = lancF.filter((l) => ["Aguardando terceiro", "Bloqueado"].includes(l.status));
   const atrasadas = [...lancF, ...tarefasF].filter((x) => x.status === "Atrasado");
 
+  /* ===== Volume (soma das quantidades): atividades de projetos, etapas de ciclos e atividades de chamados. Fases não contam. ===== */
+  const qtd = (x) => (x.nivel === 0 ? 0 : qtdDe(x));
+  const itensVol = [...tarefasF.filter((t) => t.nivel !== 0).map((t) => ({ ini: t.ini, grupo: "", titulo: t.nome, vol: qtd(t), status: t.status, resp: t.resp })), ...lancF.map((l) => ({ ini: l.ini, grupo: l.grupo, titulo: l.titulo, vol: qtd(l), status: l.status, resp: l.resp }))];
+  const volTotal = itensVol.reduce((s, x) => s + x.vol, 0);
+  const volConcl = itensVol.filter((x) => concluido(x.status)).reduce((s, x) => s + x.vol, 0);
+  const volPorIni = {};
+  itensVol.forEach((x) => { const k = x.ini || "__atend"; const g = volPorIni[k] || (volPorIni[k] = { nome: x.ini ? (iniById(x.ini).nome || "—") : "Atendimentos (chamados)", nat: x.ini ? iniById(x.ini).natureza : "Atendimento", lanc: 0, total: 0, concl: 0 }); g.lanc += 1; g.total += x.vol; if (concluido(x.status)) g.concl += x.vol; });
+  const volLinhas = Object.values(volPorIni).sort((a, b) => b.total - a.total);
+  const pctVol = volTotal ? Math.round((volConcl / volTotal) * 100) : 0;
+  const entregasOkQtd = lancF.filter((l) => concluido(l.status)).reduce((s, l) => s + qtd(l), 0);
+  const entregasTotalQtd = lancF.reduce((s, l) => s + qtd(l), 0);
+
   const faseStatusColor = { "Concluído": "var(--success)", "Em andamento": "var(--info)", "Não iniciado": "var(--muted)" };
 
-  const exportarEntregaveis = () => exportCSV("status-report-entregaveis.csv", ["Entregável", "Iniciativa", "Responsável", "Status", "Data"], lancF.map((l) => [l.titulo, iniById(l.ini).nome, l.resp, l.status, l.dataPub || l.entrega || l.prazo || ""]));
+  const exportarEntregaveis = () => exportCSV("status-report-entregaveis.csv", ["Entregável", "Iniciativa", "Quantidade", "Responsável", "Status", "Data"], lancF.map((l) => [l.titulo, l.ini ? iniById(l.ini).nome : l.grupo, qtd(l), l.resp, l.status, l.dataPub || l.entrega || l.prazo || ""]));
 
   const KpiRow = ({ nome, referencia, resultado, status }) => (
     <tr style={{ borderTop: "1px solid var(--line)" }}>
@@ -79,7 +91,8 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
           <div style={{ display: "flex", gap: 30, flexWrap: "wrap" }}>
             <div><div style={{ fontSize: 34, fontWeight: 800 }}>{progressoGeral}%</div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>Progresso geral</div></div>
             <div><div style={{ fontSize: 34, fontWeight: 800 }}>{fasesConcluidas}<span style={{ fontSize: 18, opacity: .7 }}>/{fasesTotal}</span></div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>Fases concluídas</div></div>
-            <div><div style={{ fontSize: 34, fontWeight: 800 }}>{entregasOk}<span style={{ fontSize: 18, opacity: .7 }}>/{entregasTotal}</span></div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>Entregáveis OK</div></div>
+            <div><div style={{ fontSize: 34, fontWeight: 800 }}>{entregasOkQtd}<span style={{ fontSize: 18, opacity: .7 }}>/{entregasTotalQtd}</span></div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>Entregas concluídas (qtd)</div></div>
+            <div><div style={{ fontSize: 34, fontWeight: 800 }}>{volConcl}<span style={{ fontSize: 18, opacity: .7 }}>/{volTotal}</span></div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>Volume executado</div></div>
             <div><div style={{ fontSize: 34, fontWeight: 800 }}>{pctPrazo}%</div><div style={{ fontSize: 11, color: "#C7D8EA", textTransform: "uppercase", letterSpacing: ".3px" }}>KPIs no verde</div></div>
           </div>
         </Card>
@@ -89,8 +102,38 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.7 }}>
             No período, a operação conduziu <b>{projetos.length}</b> projeto(s), <b>{programas.length}</b> programa(s) contínuo(s) e <b>{processos.length}</b> processo(s) operacionais.
             {" "}<b>{pctPrazo}%</b> das entregas de processo ocorreram no prazo{bloqueadas.length ? <> e <b>{bloqueadas.length}</b> demanda(s) seguem aguardando terceiros</> : ""}.
+            {" "}Foram lançadas <b>{itensVol.length}</b> atividade(s), somando <b>{volTotal}</b> execução(ões), das quais <b>{volConcl}</b> concluída(s).
             {atrasadas.length ? <> Há <b style={{ color: "var(--danger)" }}>{atrasadas.length}</b> item(ns) em atraso que exigem atenção.</> : " Não há itens em atraso no momento."}
           </p>
+        </Card>
+
+        <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", padding: "16px 18px 0" }}>Volume realizado por iniciativa</div>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, fontFamily: "var(--font-sans)", marginTop: 10 }}>
+              <thead><tr style={{ background: "var(--canvas)", color: "var(--slate)" }}>{[["Iniciativa", "left"], ["Natureza", "left"], ["Lançamentos", "right"], ["Qtd total", "right"], ["Qtd concluída", "right"]].map(([h, al]) => <th key={h} style={{ padding: "9px 18px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", textAlign: al }}>{h}</th>)}</tr></thead>
+              <tbody>
+                {volLinhas.map((g) => (
+                  <tr key={g.nome} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td style={{ padding: "9px 18px", fontWeight: 600 }}>{g.nome}</td>
+                    <td style={{ padding: "9px 18px", color: "var(--slate)" }}>{NAT_LABEL[g.nat] || g.nat || "—"}</td>
+                    <td style={{ padding: "9px 18px", textAlign: "right" }}>{g.lanc}</td>
+                    <td style={{ padding: "9px 18px", textAlign: "right", fontWeight: 700 }}>{g.total}</td>
+                    <td style={{ padding: "9px 18px", textAlign: "right", color: "var(--success)", fontWeight: 700 }}>{g.concl}</td>
+                  </tr>
+                ))}
+                {!volLinhas.length && <tr><td colSpan={5} style={{ padding: "12px 18px", color: "var(--muted)" }}>Nenhuma atividade no filtro.</td></tr>}
+                {volLinhas.length > 0 && (
+                  <tr style={{ borderTop: "2px solid var(--line)", fontWeight: 800 }}>
+                    <td style={{ padding: "9px 18px" }}>Total</td><td></td>
+                    <td style={{ padding: "9px 18px", textAlign: "right" }}>{itensVol.length}</td>
+                    <td style={{ padding: "9px 18px", textAlign: "right" }}>{volTotal}</td>
+                    <td style={{ padding: "9px 18px", textAlign: "right", color: "var(--success)" }}>{volConcl}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         {chamados && (
@@ -144,15 +187,18 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
         <Card style={{ padding: 0, marginBottom: 14, overflow: "hidden" }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", padding: "16px 18px 0" }}>Entregáveis</div>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, fontFamily: "var(--font-sans)", marginTop: 10 }}>
-            <thead><tr style={{ background: "var(--canvas)", textAlign: "left", color: "var(--slate)" }}>{["Entregável", "Iniciativa", "Responsável", "Status"].map((h) => <th key={h} style={{ padding: "9px 18px", fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>{h}</th>)}</tr></thead>
+            <thead><tr style={{ background: "var(--canvas)", textAlign: "left", color: "var(--slate)" }}>{["Entregável", "Iniciativa", "Qtd", "Responsável", "Status"].map((h) => <th key={h} style={{ padding: "9px 18px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", textAlign: h === "Qtd" ? "right" : "left" }}>{h}</th>)}</tr></thead>
             <tbody>{lancF.map((l) => (
               <tr key={l.id} style={{ borderTop: "1px solid var(--line)" }}>
                 <td style={{ padding: "9px 18px" }}>{l.titulo}</td>
-                <td style={{ padding: "9px 18px", color: "var(--slate)" }}>{iniById(l.ini).nome}</td>
+                <td style={{ padding: "9px 18px", color: "var(--slate)" }}>{l.ini ? iniById(l.ini).nome : l.grupo}</td>
+                <td style={{ padding: "9px 18px", textAlign: "right", fontWeight: 700 }}>{qtd(l)}</td>
                 <td style={{ padding: "9px 18px", color: "var(--slate)" }}>{l.resp}</td>
                 <td style={{ padding: "9px 18px" }}><StatusBadge status={l.status} /></td>
               </tr>
-            ))}</tbody>
+            ))}
+            {lancF.length > 0 && <tr style={{ borderTop: "2px solid var(--line)", fontWeight: 800 }}><td style={{ padding: "9px 18px" }}>Total</td><td></td><td style={{ padding: "9px 18px", textAlign: "right" }}>{entregasTotalQtd}</td><td></td><td></td></tr>}
+            </tbody>
           </table>
         </Card>
 
@@ -163,6 +209,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, canais }) {
             <tbody>
               <KpiRow nome="% de processos no prazo" referencia="Acordo de nível de serviço (SLA)" resultado={<b>{pctPrazo}%</b>} status={<StatusBadge status={pctPrazo >= 90 ? "Ativo" : "Aguardando terceiro"} />} />
               <KpiRow nome="Progresso dos projetos" referencia="Atividades concluídas / total" resultado={<b>{fasesConcluidas}/{fasesTotal}</b>} status={<StatusBadge status={progressoGeral >= 60 ? "Em andamento" : "Não iniciado"} />} />
+              <KpiRow nome="Volume executado" referencia="Execuções concluídas / lançadas (soma das quantidades)" resultado={<b>{volConcl}/{volTotal}</b>} status={<StatusBadge status={pctVol >= 60 ? "Em andamento" : "Não iniciado"} />} />
               <KpiRow nome="Demandas bloqueadas" referencia="Aguardando terceiros" resultado={<b>{bloqueadas.length}</b>} status={<StatusBadge status={bloqueadas.length ? "Aguardando terceiro" : "Concluído"} />} />
               <KpiRow nome="Itens em atraso" referencia="Tarefas e entregas" resultado={<b>{atrasadas.length}</b>} status={<StatusBadge status={atrasadas.length ? "Atrasado" : "Concluído"} />} />
             </tbody>
