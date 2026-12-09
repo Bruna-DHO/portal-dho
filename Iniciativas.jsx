@@ -106,7 +106,7 @@ function IniciativaModal({ initial, nextId, users, onSave, onClose }) {
   const [f, setF] = React.useState(initial || { nome: "", natureza: "Projeto", origem: "Própria", area: "" });
   const set = (k, v) => setF({ ...f, [k]: v });
   const salvar = () => { if (!f.nome) return; onSave({ ...f, resp: "", id: initial ? initial.id : nextId, status: f.status || (f.natureza === "Projeto" ? "Não iniciado" : "Ativo") }); };
-  const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: turma do Trainee, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos." }[f.natureza];
+  const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: Boas-vindas à Liderança, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos." }[f.natureza];
   return (
     <Modal title={initial ? "Editar iniciativa" : "Nova iniciativa"} sub="Só o essencial — o resto é preenchido nas atividades." onClose={onClose}>
       <Field label="Nome"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>

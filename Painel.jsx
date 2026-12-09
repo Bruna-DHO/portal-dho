@@ -1,7 +1,7 @@
 function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias, iniById, abrirAtiv, patchAtiv, onNavigate, podeAtender, respAtual, isAdmin, vazio, onCarregarExemplo }) {
   const { Card, KpiCard, SectionHeader, ProgressBar, Select, Button, StatusBadge } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const P = window.PortalUI;
-  const { Icon, TODAY, nomeCurto, fmtPeriodo, NatChip, APROVADORES, MICHELE, JULIANA, votar } = P;
+  const { Icon, TODAY, nomeCurto, fmtPeriodo, NatChip, APROVADORES, APROVADOR1, APROVADOR2, votar } = P;
   const me = user.nome;
   const [fIni, setFIni] = React.useState("");
   const [fResp, setFResp] = React.useState("");
@@ -76,7 +76,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
                   <Button variant="primary" style={{ padding: "4px 10px", fontSize: 11.5 }} onClick={() => patchAtiv(a.key, { aprovacao: votar(a.raw, me, true, me) })}>Aprovar</Button>
                 </Linha>
               ))}
-              {me === MICHELE && <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>Para registrar a aprovação da Juliana com print, use "Abrir".</div>}
+              {APROVADOR2 && me === APROVADOR1 && <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>Para registrar a aprovação de {nomeCurto(APROVADOR2)} com print, use "Abrir".</div>}
             </Card>
           )}
           {meusAceites.length > 0 && (
