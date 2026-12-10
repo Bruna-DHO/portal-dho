@@ -11,7 +11,13 @@ const CATEGORIAS = [
 ];
 const catLabel = (c) => { const x = CATEGORIAS.find((k) => k.v === c); return x ? `${x.v} · ${x.nome}` : "—"; };
 const NAT_LABEL = { Projeto: "Projeto", Programa: "Programa", Processo: "Processo", Atendimento: "Atendimento" };
-const STATUS_ATV = ["Não iniciado", "Em andamento", "Aguardando terceiro", "Concluído", "Atrasado"];
+const STATUS_ATV = ["Não iniciado", "Em andamento", "Aguardando terceiro", "Paralisado", "Concluído", "Cancelado", "Atrasado"];
+/* Situações da iniciativa — iguais às da Reunião de Desempenho */
+const STATUS_INI = ["Em estruturação", "Em execução", "Manutenção", "Acompanhamento", "Paralisado", "Encerrado", "Implementado"];
+/* Ao mudar para estes status, o portal pede o motivo (obrigatório) e grava no histórico */
+const STATUS_COM_MOTIVO_ATV = ["Paralisado", "Cancelado"];
+const STATUS_COM_MOTIVO_INI = ["Paralisado", "Encerrado"];
+const ehInativa = (st) => ["Encerrado", "Implementado", "Concluído"].includes(st);
 const URGENCIAS = [["Baixa", "Sem pressa"], ["Média", "Tem data, mas há margem"], ["Alta", "Preciso em poucos dias"], ["Urgente", "Impacta algo imediato"]];
 const URG_COLOR = { Baixa: "var(--slate)", "Média": "var(--info)", Alta: "var(--orange)", Urgente: "var(--danger)" };
 const STATUS_CHAMADO = ["Novo", "Em atendimento", "Aguardando solicitante", "Concluído", "Cancelado"];
@@ -63,7 +69,7 @@ const USERS0 = [
 const gerarSenha = () => rnd(6);
 
 /* ===== Log de alterações ===== */
-const LOG_LABELS = { vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
+const LOG_LABELS = { descricao: "Descrição", vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
 const fmtVal = (v) => { if (v === true) return "Sim"; if (v === false) return "Não"; if (v == null || v === "") return "—"; if (typeof v === "object") return v.status || "—"; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtY(v); return String(v); };
 function aplicarPatch(obj, patch, por) {
   const log = [...(obj.log || [])];
@@ -72,8 +78,9 @@ function aplicarPatch(obj, patch, por) {
     const de = obj[k], para = patch[k];
     if (JSON.stringify(de) === JSON.stringify(para)) return;
     const last = log[log.length - 1];
-    if (last && last.k === k && last.por === (por || "") && Date.now() - last.ts < 60000) { log[log.length - 1] = { ...last, valor: fmtVal(para), quando: agora(), ts: Date.now() }; return; }
-    log.push({ k, campo: LOG_LABELS[k], de: fmtVal(de), valor: fmtVal(para), quando: agora(), ts: Date.now(), por: por || "" });
+    const motivo = k === "status" && patch.motivoStatus ? patch.motivoStatus : "";
+    if (!motivo && last && last.k === k && !last.motivo && last.por === (por || "") && Date.now() - last.ts < 60000) { log[log.length - 1] = { ...last, valor: fmtVal(para), quando: agora(), ts: Date.now() }; return; }
+    log.push({ k, campo: LOG_LABELS[k], de: fmtVal(de), valor: fmtVal(para), quando: agora(), ts: Date.now(), por: por || "", ...(motivo ? { motivo } : {}) });
   });
   return { ...obj, ...patch, log: log.slice(-60) };
 }
@@ -104,7 +111,7 @@ function todasAtividades({ inis, tarefas, ciclos, chamados, lanc }) {
   out.forEach((a) => { (byGroup[a.kind + a.grupoId] = byGroup[a.kind + a.grupoId] || {})[a.id] = a; });
   out.forEach((a) => {
     a.chamadoOrigem = a.raw.chamadoOrigem || a.chamadoId || null;
-    a.atrasada = !concluido(a.status) && !!a.e && a.e < TODAY;
+    a.atrasada = !concluido(a.status) && !["Paralisado", "Cancelado"].includes(a.status) && !!a.e && a.e < TODAY;
     a.statusView = a.atrasada ? "Atrasado" : a.status;
     a.aprov = aprovStatus(a.raw);
     const dep = a.raw.dependeDe && byGroup[a.kind + a.grupoId][a.raw.dependeDe];
@@ -208,7 +215,7 @@ function HistoricoLista({ log }) {
       {log.slice().reverse().map((h, i) => (
         <div key={i} style={{ display: "grid", gridTemplateColumns: "112px 1fr", gap: 10, fontSize: 12.5, padding: "7px 0", borderBottom: "1px solid var(--canvas)" }}>
           <div style={{ color: "var(--muted)", fontSize: 11 }}>{h.quando}</div>
-          <div><b>{h.campo}</b>{h.de !== undefined && <span style={{ color: "var(--muted)" }}> {h.de} →</span>} <b style={{ color: "var(--blue-dark)" }}>{h.valor}</b>{h.por && <div style={{ fontSize: 11, color: "var(--slate)" }}>por {nomeCurto(h.por)}</div>}</div>
+          <div><b>{h.campo}</b>{h.de !== undefined && <span style={{ color: "var(--muted)" }}> {h.de} →</span>} <b style={{ color: "var(--blue-dark)" }}>{h.valor}</b>{h.motivo && <div style={{ fontSize: 12, color: "var(--ink)", background: "var(--canvas)", borderRadius: 6, padding: "4px 8px", marginTop: 3, whiteSpace: "pre-wrap" }}>Motivo: {h.motivo}</div>}{h.por && <div style={{ fontSize: 11, color: "var(--slate)" }}>por {nomeCurto(h.por)}</div>}</div>
         </div>
       ))}
     </div>
@@ -293,6 +300,35 @@ function QtdInput({ value, onCommit, style, title }) {
   return <input type="number" min="1" step="1" inputMode="numeric" title={title || "Quantas vezes foi realizada (ex.: montar kit para 10 kits = 10)"} aria-label="Quantidade" style={style} value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />;
 }
 
+/* Descrição: grava ao sair do campo (assim o histórico não registra letra por letra) */
+function DescricaoCampo({ value, onCommit }) {
+  const [txt, setTxt] = React.useState(value);
+  React.useEffect(() => { setTxt(value); }, [value]);
+  return <textarea aria-label="Descrição" style={{ ...inputBase, minHeight: 70, resize: "vertical", fontSize: 13 }} value={txt} maxLength={4000} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== value && onCommit(txt)} placeholder="Detalhes da atividade: o que precisa ser feito, combinados, observações." />;
+}
+
+/* ===== Motivo da mudança de status ===== */
+let _motivoHost = null;
+const setMotivoHost = (fn) => { _motivoHost = fn; };
+const pedirMotivo = (info) => new Promise((res) => {
+  if (_motivoHost) _motivoHost({ ...info, res });
+  else { const m = window.prompt("Motivo (" + info.status + "):"); res(m && m.trim() ? m.trim() : null); }
+});
+function MotivoModal({ info, onDone }) {
+  const { Modal, Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
+  const [txt, setTxt] = React.useState("");
+  return (
+    <Modal title={"Mudar para \"" + info.status + "\""} sub={(info.nome ? info.nome + " · " : "") + "Descreva o motivo. Ele fica registrado no histórico."} onClose={() => onDone(null)} width={460}>
+      <label htmlFor="motivo-status" style={{ display: "block", fontSize: 12, fontWeight: 700, color: "var(--slate)", marginBottom: 6 }}>Motivo (obrigatório)</label>
+      <textarea id="motivo-status" autoFocus style={{ ...inputBase, minHeight: 90, resize: "vertical", fontSize: 13.5 }} value={txt} maxLength={1000} onChange={(e) => setTxt(e.target.value)} placeholder="ex.: aguardando definição de orçamento pela diretoria" />
+      <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+        <Button variant="primary" disabled={!txt.trim()} onClick={() => txt.trim() && onDone(txt.trim())} style={{ flex: 1, justifyContent: "center", opacity: txt.trim() ? 1 : 0.5 }}>Confirmar</Button>
+        <Button variant="ghost" onClick={() => onDone(null)}>Cancelar</Button>
+      </div>
+    </Modal>
+  );
+}
+
 function F({ label, children, span }) { return <div style={{ gridColumn: span ? "1 / -1" : "auto" }}><div style={{ fontSize: 11, fontWeight: 700, color: "var(--slate)", marginBottom: 4 }}>{label}</div>{children}</div>; }
 
 function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, onDelete }) {
@@ -328,7 +364,7 @@ function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, on
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
         <F label="Atividade" span><input style={inputBase} value={a.titulo || ""} onChange={(e) => onPatch(a.kind === "lan" ? { titulo: e.target.value } : { nome: e.target.value })} /></F>
         <F label="Responsável"><select style={inputBase} value={a.resp || ""} onChange={(e) => mudarResp(e.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, a.s, a.e)}</option>)}</select>{ausenteEm(ausencias, a.resp, a.s, a.e) && <div style={{ fontSize: 11, color: "var(--danger)", fontWeight: 700, marginTop: 4 }}>⚠ Responsável ausente neste período</div>}</F>
-        <F label="Status"><select style={inputBase} value={a.status} onChange={(e) => onPatch({ status: e.target.value })}>{STATUS_ATV.map((s) => <option key={s}>{s}</option>)}</select></F>
+        <F label="Status"><select style={inputBase} value={a.status} onChange={(e) => onPatch({ status: e.target.value })}>{STATUS_ATV.map((s) => <option key={s}>{s}</option>)}</select>{STATUS_COM_MOTIVO_ATV.includes(a.status) && r.motivoStatus && <div style={{ fontSize: 11.5, color: "var(--danger)", marginTop: 4 }}>Motivo: {r.motivoStatus}</div>}</F>
                 <F label="Início"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.pedido || "") : (r.s || "")} onChange={(e) => onPatch(a.kind === "lan" ? { pedido: e.target.value } : { s: e.target.value, e: !r.e || r.e < e.target.value ? e.target.value : r.e })} /></F>
         <F label="Fim"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.prazo || "") : (r.e || "")} onChange={(e) => onPatch(a.kind === "lan" ? { prazo: e.target.value } : { e: e.target.value })} /></F>
         <F label="Quantidade (vezes realizada)">{a.fase ? <div style={{ ...inputBase, color: "var(--muted)" }}>— (fase)</div> : <QtdInput value={qtdDe(r)} onCommit={(v) => onPatch({ vol: v })} style={inputBase} />}</F>
@@ -337,6 +373,8 @@ function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, on
       <CategoriaPicker value={a.cx} onChange={(v) => onPatch({ cx: v })} compact />
       <div style={secTitle}>Aprovação</div>
       <AprovacaoBloco r={r} user={user} onPatch={onPatch} />
+      <div style={secTitle}>Descrição</div>
+      <DescricaoCampo value={r.descricao || ""} onCommit={(v) => onPatch({ descricao: v })} />
       <div style={secTitle}>Histórico</div>
       <div style={{ maxHeight: 200, overflow: "auto" }}><HistoricoLista log={r.log} /></div>
       <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
@@ -369,12 +407,12 @@ function gerarExemplo() {
   const mes = (n) => { const d = D(TODAY); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
   return {
     inis: [
-      { id: "IN01", nome: "Boas-vindas à Liderança", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Ativo", objetivo: "Acolher e preparar os novos líderes, a cada turma." },
-      { id: "IN02", nome: "Programa de Integração", natureza: "Programa", origem: "Própria", area: "", resp: GABRIEL, status: "Ativo", objetivo: "Receber os novos colaboradores do mês." },
-      { id: "IN03", nome: "Desenvolvimento de Líderes", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Ativo", objetivo: "Desenvolver gestores em encontros trimestrais." },
-      { id: "IN04", nome: "Programa Trainee 2027", natureza: "Projeto", origem: "Própria", area: "", resp: LORENA, status: "Em andamento", ini: rel(-50), fim: rel(25) },
-      { id: "IN05", nome: "Treinamento de atendimento", natureza: "Projeto", origem: "Outra área", area: "Divisão Comércio", resp: BRUNA, status: "Em andamento", ini: rel(-10), fim: rel(30) },
-      { id: "IN06", nome: "Emissão de certificados", natureza: "Processo", origem: "Própria", area: "", resp: GABRIEL, status: "Ativo" },
+      { id: "IN01", nome: "Boas-vindas à Liderança", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Em execução", objetivo: "Acolher e preparar os novos líderes, a cada turma." },
+      { id: "IN02", nome: "Programa de Integração", natureza: "Programa", origem: "Própria", area: "", resp: GABRIEL, status: "Em execução", objetivo: "Receber os novos colaboradores do mês." },
+      { id: "IN03", nome: "Desenvolvimento de Líderes", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Manutenção", objetivo: "Desenvolver gestores em encontros trimestrais." },
+      { id: "IN04", nome: "Programa Trainee 2027", natureza: "Projeto", origem: "Própria", area: "", resp: LORENA, status: "Em execução", ini: rel(-50), fim: rel(25) },
+      { id: "IN05", nome: "Treinamento de atendimento", natureza: "Projeto", origem: "Outra área", area: "Divisão Comércio", resp: BRUNA, status: "Em estruturação", ini: rel(-10), fim: rel(30) },
+      { id: "IN06", nome: "Emissão de certificados", natureza: "Processo", origem: "Própria", area: "", resp: GABRIEL, status: "Manutenção" },
     ],
     tarefas: [
       { id: "T1", ini: "IN04", nome: "Definir perfil dos trainees", resp: LORENA, s: rel(-45), e: rel(-38), status: "Concluído", cx: "M" },
@@ -420,4 +458,4 @@ function gerarExemplo() {
 }
 const CANAIS_VAZIO = { treinamentos: [] };
 
-window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };
+window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, STATUS_INI, STATUS_COM_MOTIVO_ATV, STATUS_COM_MOTIVO_INI, ehInativa, pedirMotivo, setMotivoHost, MotivoModal, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };

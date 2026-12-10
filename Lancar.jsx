@@ -14,11 +14,11 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
   const escolherIni = (id) => { setIniId(id); const cs = ciclos.filter((c) => c.ini === id); setF((p) => ({ ...p, cicloId: cs.length ? cs[cs.length - 1].id : "__novo" })); };
   const salvar = () => {
     if (!ini || !f.nome || !f.cx) return; if (!confirmaResp(ausencias, f.resp, f.s, f.e)) return;
-    const base = { nome: f.nome, resp: f.resp, s: f.s, e: f.e || f.s, cx: f.cx, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() };
+    const base = { nome: f.nome, descricao: (f.descricao || "").trim(), resp: f.resp, s: f.s, e: f.e || f.s, cx: f.cx, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() };
     if (nat === "Projeto") setTarefas((t) => [...t, { id: uid("T"), ini: iniId, ...base }]);
     else if (f.cicloId && f.cicloId !== "__novo") setCiclos((cs) => cs.map((c) => c.id === f.cicloId ? { ...c, etapas: [...c.etapas, { id: uid("E"), ...base }] } : c));
     else setCiclos((cs) => [...cs, { id: uid("CI"), ini: iniId, ciclo: f.novoCiclo || f.s.slice(0, 7), etapas: [{ id: uid("E"), ...base }] }]);
-    setOk(true); setF((p) => ({ ...p, nome: "", vol: 1 })); setTimeout(() => setOk(false), 2400);
+    setOk(true); setF((p) => ({ ...p, nome: "", descricao: "", vol: 1 })); setTimeout(() => setOk(false), 2400);
     if (onDone) onDone();
   };
   return (
@@ -46,6 +46,7 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
             </div>
           )}
           <Field label="Atividade"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="ex.: Contratar coffee break" /></Field>
+          <Field label="Descrição (opcional)"><textarea style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13.5, fontFamily: "var(--font-sans)", minHeight: 70, resize: "vertical" }} value={f.descricao || ""} maxLength={4000} onChange={(e) => set("descricao", e.target.value)} placeholder="Detalhes: o que precisa ser feito, combinados, observações." /></Field>
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ flex: 1 }}><Field label="Responsável"><Select value={f.resp} onChange={(e) => set("resp", e.target.value)}>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, f.s, f.e)}</option>)}</Select></Field></div>
           </div>

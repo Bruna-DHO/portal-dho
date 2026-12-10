@@ -71,7 +71,14 @@ function StatusBadge({
     "Aguardando aprovação": ["#fff", "var(--orange)"],
     "Aprovado": ["#fff", "var(--success)"],
     "Reprovado": ["#fff", "var(--danger)"],
-    "Cancelado": ["#fff", "var(--slate)"]
+    "Cancelado": ["#fff", "var(--slate)"],
+    "Paralisado": ["#fff", "var(--danger)"],
+    "Em estruturação": ["#fff", "var(--slate)"],
+    "Em execução": ["#fff", "var(--warning)"],
+    "Manutenção": ["#fff", "var(--blue-light)"],
+    "Acompanhamento": ["#fff", "var(--blue-light)"],
+    "Encerrado": ["#fff", "var(--success)"],
+    "Implementado": ["#fff", "var(--success)"]
   };
   const s = STATUS[status] || ["#fff", "var(--slate)"];
   return /*#__PURE__*/React.createElement("span", {

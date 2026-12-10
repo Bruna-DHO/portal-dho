@@ -29,7 +29,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }
 
   /* ===== Volume (soma das quantidades): atividades de projetos, etapas de ciclos e atividades de chamados. Fases não contam. ===== */
   const qtd = (x) => (x.nivel === 0 ? 0 : qtdDe(x));
-  const itensVol = [...tarefasF.filter((t) => t.nivel !== 0).map((t) => ({ ini: t.ini, grupo: "", titulo: t.nome, vol: qtd(t), status: t.status, resp: t.resp })), ...lancF.map((l) => ({ ini: l.ini, grupo: l.grupo, titulo: l.titulo, vol: qtd(l), status: l.status, resp: l.resp }))];
+  const itensVol = [...tarefasF.filter((t) => t.nivel !== 0 && t.status !== "Cancelado").map((t) => ({ ini: t.ini, grupo: "", titulo: t.nome, vol: qtd(t), status: t.status, resp: t.resp })), ...lancF.filter((l) => l.status !== "Cancelado").map((l) => ({ ini: l.ini, grupo: l.grupo, titulo: l.titulo, vol: qtd(l), status: l.status, resp: l.resp }))];
   const volTotal = itensVol.reduce((s, x) => s + x.vol, 0);
   const volConcl = itensVol.filter((x) => concluido(x.status)).reduce((s, x) => s + x.vol, 0);
   const volPorIni = {};

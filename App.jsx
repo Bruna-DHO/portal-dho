@@ -56,6 +56,8 @@ function App() {
   const [canais, setCanais] = React.useState(init.canais);
   const [users, setUsers] = React.useState(window.sb ? [] : P.USERS0);
   const [detalheKey, setDetalheKey] = React.useState(null);
+  const [motivoReq, setMotivoReq] = React.useState(null);
+  React.useEffect(() => { P.setMotivoHost(setMotivoReq); return () => P.setMotivoHost(null); }, []);
   const [chamadoFoco, setChamadoFoco] = React.useState(null);
   const [selIni, setSelIni] = React.useState(null);
   const [prevView, setPrevView] = React.useState("iniciativas");
@@ -182,6 +184,17 @@ function App() {
     else if (kind === "cha") setChamados((p) => p.map((c) => (c.id === a ? { ...c, atividades: c.atividades.filter((x) => x.id !== b) } : c)));
     else if (kind === "lan") setLanc((p) => p.filter((l) => l.id !== a));
   };
+  /* Mudar para Paralisado/Cancelado pede o motivo antes de gravar; cancelar a janela desfaz a mudança. */
+  const patchAtivComMotivo = async (key, patch) => {
+    if (patch && patch.status && P.STATUS_COM_MOTIVO_ATV.includes(patch.status) && !patch.motivoStatus) {
+      const a = ativs.find((x) => x.key === key);
+      if (a && a.status === patch.status) return;
+      const motivo = await P.pedirMotivo({ status: patch.status, nome: a ? a.titulo : "" });
+      if (!motivo) return;
+      return patchAtiv(key, { ...patch, motivoStatus: motivo });
+    }
+    return patchAtiv(key, patch);
+  };
   const detalhe = detalheKey && ativs.find((x) => x.key === detalheKey);
 
   const notifs = P.gerarNotificacoes({ ativs, chamados, inis, user, podeAtender, ausencias });
@@ -210,7 +223,7 @@ function App() {
   const ultimo = (arr, k) => { const v = (arr || []).slice().sort((a, b) => (a.mes || "").localeCompare(b.mes || "")).pop(); return v ? Number(v[k]) || 0 : 0; };
   const canaisResumo = { treinamentos: (canais && canais.treinamentos) || [] };
   const usersAtivos = users.filter((u) => u.ativo !== false);
-  const common = { inis, ativs, users: usersAtivos, user, iniById, abrirAtiv: setDetalheKey, patchAtiv: W(patchAtiv), ausencias, setAusencias: W(setAusencias), abrirAusencias: () => setAusModal(true), leitura };
+  const common = { inis, ativs, users: usersAtivos, user, iniById, abrirAtiv: setDetalheKey, patchAtiv: W(patchAtivComMotivo), ausencias, setAusencias: W(setAusencias), abrirAusencias: () => setAusModal(true), leitura };
 
   return (
     <div style={{ minHeight: "100vh", fontFamily: "var(--font-sans)", background: "var(--canvas)", color: "var(--ink)" }}>
@@ -240,7 +253,8 @@ function App() {
         <button onClick={() => setMinhaSenhaModal(true)} style={{ marginTop: 8, background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 11.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Alterar minha senha</button>
       </footer>
       {ausModal && <window.AusenciasModal ausencias={ausencias} setAusencias={W(setAusencias)} users={usersAtivos} user={user} podeTodos={isGestao} onClose={() => setAusModal(false)} />}
-      {detalhe && <P.AtividadeDetalheModal a={detalhe} users={usersAtivos} user={user} ausencias={ausencias} onPatch={(p) => !leitura && patchAtiv(detalhe.key, p)} onDelete={leitura ? null : () => deleteAtiv(detalhe.key)} onClose={() => setDetalheKey(null)} />}
+      {motivoReq && <P.MotivoModal info={motivoReq} onDone={(m) => { motivoReq.res(m); setMotivoReq(null); }} />}
+      {detalhe && <P.AtividadeDetalheModal a={detalhe} users={usersAtivos} user={user} ausencias={ausencias} onPatch={(p) => !leitura && patchAtivComMotivo(detalhe.key, p)} onDelete={leitura ? null : () => deleteAtiv(detalhe.key)} onClose={() => setDetalheKey(null)} />}
       {trocarSenha && <window.AlterarSenhaModal user={user} setUsers={setUsers} obrigatorio onClose={(novaSenha) => { if (novaSenha) { setUser({ ...user, senha: novaSenha, precisaTrocarSenha: false }); setTrocarSenha(false); } }} />}
       {minhaSenhaModal && <window.AlterarSenhaModal user={user} setUsers={setUsers} onClose={(novaSenha) => { if (novaSenha) setUser({ ...user, senha: novaSenha, precisaTrocarSenha: false }); setMinhaSenhaModal(false); }} />}
     </div>

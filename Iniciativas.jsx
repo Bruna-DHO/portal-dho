@@ -79,7 +79,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
                   <td style={{ padding: "11px 12px" }}><NatureBadge nature={i.natureza} /></td>
                   <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--orange)", fontWeight: 600 }}><Icon name="building-2" size={13} /> Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
                   <td style={{ padding: "11px 12px" }}>{(() => { const xs = ativs.filter((a) => a.iniId === i.id); return <span style={{ display: "inline-flex", gap: 4 }}>{["P", "M", "G"].map((k) => <span key={k} title={P.catLabel(k)} style={{ fontSize: 11, fontWeight: 700, background: "var(--canvas)", color: "var(--blue-dark)", padding: "3px 8px", borderRadius: 20 }}>{k} {xs.filter((a) => a.cx === k).length}</span>)}</span>; })()}</td>
-                                    <td style={{ padding: "11px 12px" }}><StatusBadge status={i.status} /></td>
+                                    <td style={{ padding: "11px 12px" }} title={i.motivoStatus ? "Motivo: " + i.motivoStatus : ""}><StatusBadge status={i.status} />{["Paralisado", "Encerrado"].includes(i.status) && i.motivoStatus && <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 3, maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.motivoStatus}</div>}</td>
                   <td style={{ padding: "11px 12px" }}>
                     <div style={{ display: "flex", gap: 4, alignItems: "center", justifyContent: "flex-end" }}>
                       <button onClick={() => onOpen(i.id)} style={{ color: "var(--blue-light)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12.5, fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }}>{i.natureza === "Projeto" ? "Cronograma →" : "Ciclos →"}</button>
@@ -95,17 +95,27 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
         </div>
       </Card>
       )}
-      {modal && <IniciativaModal initial={modal === "new" ? null : modal} nextId={nextId} users={users} onSave={save} onClose={() => setModal(null)} />}
+      {modal && <IniciativaModal initial={modal === "new" ? null : modal} nextId={nextId} users={users} user={user} onSave={save} onClose={() => setModal(null)} />}
     </div>
   );
 }
 
-function IniciativaModal({ initial, nextId, users, onSave, onClose }) {
+function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
   const { Field, Input, Select, Modal, Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
-  const { AREAS } = window.PortalUI;
-  const [f, setF] = React.useState(initial || { nome: "", natureza: "Projeto", origem: "Própria", area: "" });
+  const { AREAS, STATUS_INI, STATUS_COM_MOTIVO_INI, HistoricoLista } = window.PortalUI;
+  const [f, setF] = React.useState(initial || { nome: "", natureza: "Projeto", origem: "Própria", area: "", status: "Em estruturação" });
+  const [motivo, setMotivo] = React.useState("");
+  const statusAntes = initial ? initial.status : "";
+  const mudouStatus = !!initial && f.status !== statusAntes;
+  const precisaMotivo = mudouStatus && STATUS_COM_MOTIVO_INI.includes(f.status);
+  const opcoesStatus = STATUS_INI.includes(f.status) || !f.status ? STATUS_INI : [f.status, ...STATUS_INI];
   const set = (k, v) => setF({ ...f, [k]: v });
-  const salvar = () => { if (!f.nome) return; onSave({ ...f, resp: "", id: initial ? initial.id : nextId, status: f.status || (f.natureza === "Projeto" ? "Não iniciado" : "Ativo") }); };
+  const salvar = () => {
+    if (!f.nome) return;
+    if (precisaMotivo && !motivo.trim()) return;
+    // o histórico (com o motivo) é gravado por aplicarPatch, em Iniciativas.save
+    onSave({ ...f, resp: f.resp || "", id: initial ? initial.id : nextId, status: f.status || "Em estruturação", ...(mudouStatus ? { motivoStatus: motivo.trim() } : {}) });
+  };
   const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: Boas-vindas à Liderança, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos." }[f.natureza];
   return (
     <Modal title={initial ? "Editar iniciativa" : "Nova iniciativa"} sub="Só o essencial — o resto é preenchido nas atividades." onClose={onClose}>
@@ -122,9 +132,17 @@ function IniciativaModal({ initial, nextId, users, onSave, onClose }) {
           <div style={{ flex: 1 }}><Field label="Fim previsto"><Input type="date" value={f.fim || ""} onChange={(e) => set("fim", e.target.value)} /></Field></div>
         </div>
       )}
-      {initial && <Field label="Status"><Select value={f.status} onChange={(e) => set("status", e.target.value)}>{["Não iniciado", "Em andamento", "Ativo", "Pausado", "Concluído"].map((s) => <option key={s}>{s}</option>)}</Select></Field>}
+      <Field label="Situação"><Select value={f.status || "Em estruturação"} onChange={(e) => set("status", e.target.value)}>{opcoesStatus.map((s) => <option key={s}>{s}</option>)}</Select></Field>
+      {mudouStatus && (
+        <Field label={precisaMotivo ? "Motivo da mudança (obrigatório)" : "Motivo da mudança (opcional)"}>
+          <textarea style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1px solid " + (precisaMotivo && !motivo.trim() ? "var(--danger)" : "var(--line)"), borderRadius: 8, fontSize: 13.5, fontFamily: "var(--font-sans)", minHeight: 70, resize: "vertical" }} value={motivo} maxLength={1000} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: paralisado até a aprovação do orçamento" />
+        </Field>
+      )}
+      {initial && initial.log && initial.log.length > 0 && (
+        <details style={{ marginBottom: 12 }}><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "var(--blue-light)" }}>Histórico de situações</summary><div style={{ maxHeight: 180, overflow: "auto", marginTop: 6 }}><HistoricoLista log={initial.log} /></div></details>
+      )}
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-        <Button variant="primary" onClick={salvar} style={{ flex: 1, justifyContent: "center" }}>Salvar</Button>
+        <Button variant="primary" onClick={salvar} disabled={precisaMotivo && !motivo.trim()} style={{ flex: 1, justifyContent: "center", opacity: precisaMotivo && !motivo.trim() ? 0.5 : 1 }}>Salvar</Button>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
       </div>
     </Modal>

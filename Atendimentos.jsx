@@ -106,6 +106,7 @@ function DesdobrarModal({ users, user, ausencias, onSave, onClose }) {
   return (
     <Modal title="Desdobrar em atividade" sub="A atividade entra na agenda do responsável (em Atividades) com estas datas." onClose={onClose} width={600}>
       <Field label="Atividade"><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="ex.: Montar kits de integração" /></Field>
+      <Field label="Descrição (opcional)"><textarea style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13.5, fontFamily: "var(--font-sans)", minHeight: 70, resize: "vertical" }} value={f.descricao || ""} maxLength={4000} onChange={(e) => set("descricao", e.target.value)} placeholder="Detalhes: o que precisa ser feito, combinados, observações." /></Field>
       <Field label="Quantidade (vezes realizada)"><Input type="number" min="1" step="1" inputMode="numeric" value={f.vol} onChange={(e) => set("vol", e.target.value === "" ? "" : Number(e.target.value))} onBlur={() => set("vol", window.PortalUI.qtdDe(f))} style={{ maxWidth: 160 }} /><div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 4 }}>Ex.: "Montar kit" para 10 kits = 10.</div></Field>
       <div style={{ display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}><Field label="Responsável"><Select value={f.resp} onChange={(e) => set("resp", e.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, f.s, f.e)}</option>)}</Select></Field></div>

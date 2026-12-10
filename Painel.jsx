@@ -21,7 +21,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
   const pctPrazo = comPrazo.length ? Math.round((comPrazo.filter((a) => P.concluido(a.status)).length / comPrazo.length) * 100) : 0;
   const bloqueadas = ativsF.filter((a) => !P.concluido(a.status) && (a.status === "Aguardando terceiro" || a.status === "Bloqueado"));
   const atrasadas = ativsF.filter((a) => a.atrasada);
-  const projAtivos = inisF.filter((i) => i.natureza === "Projeto" && i.status !== "Concluído").length;
+  const projAtivos = inisF.filter((i) => i.natureza === "Projeto" && !P.ehInativa(i.status)).length;
   const progAtivos = inisF.filter((i) => i.natureza === "Programa").length;
   const procAbertos = inisF.filter((i) => i.natureza === "Processo").length;
 
