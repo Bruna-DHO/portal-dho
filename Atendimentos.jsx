@@ -193,7 +193,7 @@ function ChamadoDetalhe({ chamado, ativs, inis, users, user, ausencias, isGestao
             {alvo ? (
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
                 <span style={{ color: "var(--slate)" }}>Este chamado virou</span><window.PortalCIGABComRcioDesignSystem_6ad0f7.NatureBadge nature={alvo.natureza} /><b>{alvo.nome}</b>
-                <Button variant="ghost" style={{ marginLeft: "auto", padding: "6px 12px", fontSize: 12 }} icon={<Icon name="arrow-right" size={14} />} onClick={() => onAbrirIni(alvo.id)}>{alvo.natureza === "Projeto" ? "Abrir cronograma" : "Abrir ciclos"}</Button>
+                <Button variant="ghost" style={{ marginLeft: "auto", padding: "6px 12px", fontSize: 12 }} icon={<Icon name="arrow-right" size={14} />} onClick={() => onAbrirIni(alvo.id)}>{!P.ehCiclica(alvo.natureza) ? "Abrir cronograma" : "Abrir ciclos"}</Button>
               </div>
             ) : (
               <>
@@ -291,7 +291,7 @@ function Atendimentos({ chamados, setChamados, inis, setInis, setTarefas, ciclos
   };
   const converterChamado = (c, { formato, modo, iniId, nome, cicloNome }) => {
     let alvo = iniId;
-    if (modo === "nova") { alvo = P.nextIniId(inis); setInis((p) => [...p, { id: alvo, nome, natureza: formato, origem: "Outra área", area: c.area, resp: c.gestorResp || user.nome, status: formato === "Projeto" ? "Em andamento" : "Ativo", chamadoOrigem: c.id, ...(formato === "Projeto" ? { ini: P.TODAY } : {}) }]); }
+    if (modo === "nova") { alvo = P.nextIniId(inis); setInis((p) => [...p, { id: alvo, nome, natureza: formato, origem: "Outra área", area: c.area, resp: c.gestorResp || user.nome, status: "Em andamento", chamadoOrigem: c.id, ...(formato === "Projeto" ? { ini: P.TODAY } : {}) }]); }
     const movidas = c.atividades.map((a) => ({ ...a, chamadoOrigem: c.id }));
     let cicloId = null;
     if (formato === "Projeto") setTarefas((p) => [...p, ...movidas.map((a) => ({ ...a, id: uid("T"), ini: alvo }))]);

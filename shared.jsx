@@ -10,13 +10,16 @@ const CATEGORIAS = [
   { v: "G", nome: "Estratégico", def: "Envolve analítico aprofundado e tomada de decisão de quem executa. O resultado depende diretamente do julgamento e da experiência do profissional.", ex: "Negociação de contratos estratégicos; definição de políticas e processos; análise de risco" },
 ];
 const catLabel = (c) => { const x = CATEGORIAS.find((k) => k.v === c); return x ? `${x.v} · ${x.nome}` : "—"; };
-const NAT_LABEL = { Projeto: "Projeto", Programa: "Programa", Processo: "Processo", Atendimento: "Atendimento" };
+const NAT_LABEL = { Projeto: "Projeto", Programa: "Programa", Processo: "Processo", "Demanda Avulsa": "Demanda Avulsa", Atendimento: "Atendimento" };
+const NATUREZAS = ["Projeto", "Programa", "Processo", "Demanda Avulsa"];
+/* Programa e Processo rodam em ciclos; Projeto e Demanda Avulsa têm datas únicas (cronograma) */
+const ehCiclica = (nat) => nat === "Programa" || nat === "Processo";
 const STATUS_ATV = ["Não iniciado", "Em andamento", "Aguardando terceiro", "Paralisado", "Concluído", "Cancelado", "Atrasado"];
 /* Situações da iniciativa — iguais às da Reunião de Desempenho */
-const STATUS_INI = ["Em estruturação", "Em execução", "Manutenção", "Acompanhamento", "Paralisado", "Encerrado", "Implementado"];
+const STATUS_INI = ["Em estruturação", "Em andamento", "Paralisado", "Concluído"];
 /* Ao mudar para estes status, o portal pede o motivo (obrigatório) e grava no histórico */
 const STATUS_COM_MOTIVO_ATV = ["Paralisado", "Cancelado"];
-const STATUS_COM_MOTIVO_INI = ["Paralisado", "Encerrado"];
+const STATUS_COM_MOTIVO_INI = ["Paralisado"];
 const ehInativa = (st) => ["Encerrado", "Implementado", "Concluído"].includes(st);
 const URGENCIAS = [["Baixa", "Sem pressa"], ["Média", "Tem data, mas há margem"], ["Alta", "Preciso em poucos dias"], ["Urgente", "Impacta algo imediato"]];
 const URG_COLOR = { Baixa: "var(--slate)", "Média": "var(--info)", Alta: "var(--orange)", Urgente: "var(--danger)" };
@@ -407,12 +410,12 @@ function gerarExemplo() {
   const mes = (n) => { const d = D(TODAY); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
   return {
     inis: [
-      { id: "IN01", nome: "Boas-vindas à Liderança", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Em execução", objetivo: "Acolher e preparar os novos líderes, a cada turma." },
-      { id: "IN02", nome: "Programa de Integração", natureza: "Programa", origem: "Própria", area: "", resp: GABRIEL, status: "Em execução", objetivo: "Receber os novos colaboradores do mês." },
-      { id: "IN03", nome: "Desenvolvimento de Líderes", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Manutenção", objetivo: "Desenvolver gestores em encontros trimestrais." },
-      { id: "IN04", nome: "Programa Trainee 2027", natureza: "Projeto", origem: "Própria", area: "", resp: LORENA, status: "Em execução", ini: rel(-50), fim: rel(25) },
+      { id: "IN01", nome: "Boas-vindas à Liderança", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Em andamento", objetivo: "Acolher e preparar os novos líderes, a cada turma." },
+      { id: "IN02", nome: "Programa de Integração", natureza: "Programa", origem: "Própria", area: "", resp: GABRIEL, status: "Em andamento", objetivo: "Receber os novos colaboradores do mês." },
+      { id: "IN03", nome: "Desenvolvimento de Líderes", natureza: "Programa", origem: "Própria", area: "", resp: LORENA, status: "Em andamento", objetivo: "Desenvolver gestores em encontros trimestrais." },
+      { id: "IN04", nome: "Programa Trainee 2027", natureza: "Projeto", origem: "Própria", area: "", resp: LORENA, status: "Em andamento", ini: rel(-50), fim: rel(25) },
       { id: "IN05", nome: "Treinamento de atendimento", natureza: "Projeto", origem: "Outra área", area: "Divisão Comércio", resp: BRUNA, status: "Em estruturação", ini: rel(-10), fim: rel(30) },
-      { id: "IN06", nome: "Emissão de certificados", natureza: "Processo", origem: "Própria", area: "", resp: GABRIEL, status: "Manutenção" },
+      { id: "IN06", nome: "Emissão de certificados", natureza: "Processo", origem: "Própria", area: "", resp: GABRIEL, status: "Em andamento" },
     ],
     tarefas: [
       { id: "T1", ini: "IN04", nome: "Definir perfil dos trainees", resp: LORENA, s: rel(-45), e: rel(-38), status: "Concluído", cx: "M" },
@@ -458,4 +461,4 @@ function gerarExemplo() {
 }
 const CANAIS_VAZIO = { treinamentos: [] };
 
-window.PortalUI = { novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, STATUS_INI, STATUS_COM_MOTIVO_ATV, STATUS_COM_MOTIVO_INI, ehInativa, pedirMotivo, setMotivoHost, MotivoModal, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };
+window.PortalUI = { NATUREZAS, ehCiclica, novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, STATUS_INI, STATUS_COM_MOTIVO_ATV, STATUS_COM_MOTIVO_INI, ehInativa, pedirMotivo, setMotivoHost, MotivoModal, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };

@@ -25,8 +25,8 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
   const progAtivos = inisF.filter((i) => i.natureza === "Programa").length;
   const procAbertos = inisF.filter((i) => i.natureza === "Processo").length;
 
-  const mixNat = ["Projeto", "Programa", "Processo", "Atendimento"].map((n) => ({ n, v: allPts.filter((x) => x.nat === n).reduce((s, x) => s + x.pontos, 0) }));
-  const natColor = { Projeto: "var(--nat-projeto)", Programa: "var(--nat-programa)", Processo: "var(--nat-processo)", Atendimento: "var(--blue-dark)" };
+  const mixNat = ["Projeto", "Programa", "Processo", "Demanda Avulsa", "Atendimento"].map((n) => ({ n, v: allPts.filter((x) => x.nat === n).reduce((s, x) => s + x.pontos, 0) }));
+  const natColor = { Projeto: "var(--nat-projeto)", Programa: "var(--nat-programa)", Processo: "var(--nat-processo)", "Demanda Avulsa": "#0e7490", Atendimento: "var(--blue-dark)" };
   const maxNat = Math.max(...mixNat.map((m) => m.v), 1);
   const mixCx = P.CATEGORIAS.map((k) => ({ c: k.v, label: P.catLabel(k.v), def: k.def, v: allPts.filter((x) => x.cx === k.v).reduce((s, x) => s + x.pontos, 0) }));
   const maxCx = Math.max(...mixCx.map((m) => m.v), 1);

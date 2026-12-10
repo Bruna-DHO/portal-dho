@@ -11,7 +11,7 @@ const ERROS = {
   "23505": "este registro já existe (alguém salvou ao mesmo tempo). Recarregue a página.",
   "23503": "este item está ligado a outro que não existe mais. Recarregue a página.",
   "23502": "faltou preencher um campo obrigatório.",
-  "23514": "valor não permitido pelo banco (confira a natureza: Projeto, Programa ou Processo).",
+  "23514": "valor não permitido pelo banco (confira a natureza: Projeto, Programa, Processo ou Demanda Avulsa — rode o SQL da Demanda Avulsa no Supabase).",
   "42501": "sem permissão para esta ação. Confira seu perfil em Usuários.",
   "PGRST301": "sua sessão expirou. Saia e entre de novo.",
 };

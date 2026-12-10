@@ -17,6 +17,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }
   const projetos = inisF.filter((i) => i.natureza === "Projeto");
   const programas = inisF.filter((i) => i.natureza === "Programa");
   const processos = inisF.filter((i) => i.natureza === "Processo");
+  const demandas = inisF.filter((i) => i.natureza === "Demanda Avulsa");
   const fasesConcluidas = tarefasF.filter((t) => t.status === "Concluído").length;
   const fasesTotal = tarefasF.length;
   const entregasOk = lancF.filter((l) => ["Publicado", "Entregue"].includes(l.status)).length;
@@ -104,7 +105,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }
         <Card style={{ padding: 20, marginBottom: 14 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", textTransform: "uppercase", letterSpacing: ".4px", paddingBottom: 8, marginBottom: 14, borderBottom: "2px solid var(--orange)" }}>Resumo executivo</div>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.7 }}>
-            No período, a operação conduziu <b>{projetos.length}</b> projeto(s), <b>{programas.length}</b> programa(s) contínuo(s) e <b>{processos.length}</b> processo(s) operacionais.
+            No período, a operação conduziu <b>{projetos.length}</b> projeto(s), <b>{programas.length}</b> programa(s) contínuo(s) e <b>{processos.length}</b> processo(s) operacionais{demandas.length ? <> e <b>{demandas.length}</b> demanda(s) avulsa(s)</> : null}.
             {" "}<b>{pctPrazo}%</b> das entregas de processo ocorreram no prazo{bloqueadas.length ? <> e <b>{bloqueadas.length}</b> demanda(s) seguem aguardando terceiros</> : ""}.
             {" "}Foram lançadas <b>{itensVol.length}</b> atividade(s), somando <b>{volTotal}</b> execução(ões), das quais <b>{volConcl}</b> concluída(s).
             {atrasadas.length ? <> Há <b style={{ color: "var(--danger)" }}>{atrasadas.length}</b> item(ns) em atraso que exigem atenção.</> : " Não há itens em atraso no momento."}

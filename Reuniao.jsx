@@ -6,6 +6,8 @@ const MESES_NOME = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", 
 
 /* cores das situações da iniciativa (iguais às etiquetas do PDF) */
 const REU_SIT = {
+  "Em andamento": { cor: "#ff931e", icone: "refresh-cw" },
+  "Concluído": { cor: "#1e8a4c", icone: "check-check" },
   "Em execução": { cor: "#ff931e", icone: "refresh-cw" },
   "Encerrado": { cor: "#56a3e0", icone: "check-check" },
   "Implementado": { cor: "#1e8a4c", icone: "" },
@@ -170,6 +172,7 @@ function VisaoGeral({ mes, inis, dados, edit, upd }) {
         <CaixaNatureza titulo="PROJETOS" itens={proj} flex="2 1 460px" colunas={proj.length > 4 ? 2 : 1} edit={edit} ocultas={dados.ocultas} toggle={toggle} />
         <CaixaNatureza titulo="PROGRAMAS" itens={por("Programa")} flex="1 1 250px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />
         <CaixaNatureza titulo="PROCESSOS" itens={por("Processo")} flex="1 1 250px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />
+        {por("Demanda Avulsa").length > 0 && <CaixaNatureza titulo="DEMANDAS AVULSAS" itens={por("Demanda Avulsa")} flex="1 1 250px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />}
       </div>
     </Slide>
   );
@@ -182,7 +185,7 @@ function Kpi({ valor, rotulo, cor, corRotulo = "#fff" }) {
 
 function Quadro({ mes, inis, dados, edit, upd }) {
   const vis = inis.filter((i) => !dados.ocultas.includes(i.id));
-  const fim = ["Encerrado", "Implementado"];
+  const fim = ["Encerrado", "Implementado", "Concluído"];
   const projetos = vis.filter((i) => i.natureza === "Projeto");
   const projConcl = projetos.filter((i) => fim.includes(i.status)).length;
   const progAnd = vis.filter((i) => i.natureza === "Programa" && !fim.includes(i.status) && i.status !== "Paralisado").length;
@@ -211,7 +214,7 @@ function Quadro({ mes, inis, dados, edit, upd }) {
             {dados.quadro.map((l, idx) => { const c = REU_IND[l.situacao] || REU_IND["Em andamento"]; return (
               <tr key={l.id}>
                 <td style={{ ...td, textAlign: "center" }}>{idx + 1}</td>
-                <td style={td}>{edit ? <select aria-label="Tipo" value={l.tipo} onChange={(e) => setLinha(l.id, "tipo", e.target.value)} style={selMini}>{["Projeto", "Programa", "Processo"].map((t) => <option key={t}>{t}</option>)}</select> : l.tipo}</td>
+                <td style={td}>{edit ? <select aria-label="Tipo" value={l.tipo} onChange={(e) => setLinha(l.id, "tipo", e.target.value)} style={selMini}>{["Projeto", "Programa", "Processo", "Demanda Avulsa"].map((t) => <option key={t}>{t}</option>)}</select> : l.tipo}</td>
                 <td style={td}>{edit ? <Campo edit value={l.descricao} onChange={(v) => setLinha(l.id, "descricao", v)} placeholder="Descrição" /> : l.descricao}</td>
                 <td style={{ ...td, textAlign: "center" }}>{edit ? <Campo edit value={l.volume} onChange={(v) => setLinha(l.id, "volume", v)} placeholder="ex.: 61 de 101" inputStyle={{ textAlign: "center" }} /> : l.volume}</td>
                 <td style={{ ...td, textAlign: "center" }}>{edit ? <Campo edit value={l.desempenho} onChange={(v) => setLinha(l.id, "desempenho", v)} placeholder="ex.: 60% (Adesão)" inputStyle={{ textAlign: "center" }} /> : l.desempenho}</td>
@@ -367,7 +370,7 @@ function Reuniao({ inis, reuniao, setReuniao, leitura }) {
   const anterior = (reuniao || {})[mesAnterior(mes)];
   const vazio = !(reuniao || {})[mes];
   const upd = (fn) => setReuniao((prev) => ({ ...(prev || {}), [mes]: fn({ ...VAZIO_MES, ...((prev || {})[mes] || {}) }) }));
-  const iniDisp = inis.filter((i) => ["Projeto", "Programa", "Processo"].includes(i.natureza));
+  const iniDisp = inis.filter((i) => ["Projeto", "Programa", "Processo", "Demanda Avulsa"].includes(i.natureza));
 
   const copiarAnterior = () => { if (!anterior) return; upd(() => JSON.parse(JSON.stringify({ ...anterior, quadro: (anterior.quadro || []).map((l) => ({ ...l, id: novoId("q") })) }))); setEdit(true); };
   const novoPanorama = (modelo) => {

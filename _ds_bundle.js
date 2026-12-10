@@ -28,6 +28,11 @@ function NatureBadge({
       color: "var(--nat-processo)",
       bg: "var(--nat-processo-bg)",
       label: "Processo"
+    },
+    "Demanda Avulsa": {
+      color: "#0e7490",
+      bg: "#e0f2f7",
+      label: "Demanda Avulsa"
     }
   };
   const s = NAT[nature] || NAT.Projeto;
