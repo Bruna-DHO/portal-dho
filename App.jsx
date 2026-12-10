@@ -1,5 +1,5 @@
 const LS_KEY = "portaldho-dados-v1";
-const VAZIO = { inis: [], tarefas: [], lanc: [], ciclos: [], chamados: [], marcos: [], ausencias: [], canais: window.PortalUI.CANAIS_VAZIO };
+const VAZIO = { inis: [], tarefas: [], lanc: [], ciclos: [], chamados: [], marcos: [], ausencias: [], canais: window.PortalUI.CANAIS_VAZIO, reuniao: {} };
 // Com Supabase os dados ficam só no banco (nada sensível fica salvo no navegador).
 if (window.sb) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
 function loadLocal() { if (window.sb) return VAZIO; try { const d = JSON.parse(localStorage.getItem(LS_KEY)); return d ? { ...VAZIO, ...d } : VAZIO; } catch (e) { return VAZIO; } }
@@ -54,6 +54,7 @@ function App() {
   const [marcos, setMarcos] = React.useState(init.marcos);
   const [ausencias, setAusencias] = React.useState(init.ausencias);
   const [canais, setCanais] = React.useState(init.canais);
+  const [reuniao, setReuniao] = React.useState(init.reuniao || {});
   const [users, setUsers] = React.useState(window.sb ? [] : P.USERS0);
   const [detalheKey, setDetalheKey] = React.useState(null);
   const [motivoReq, setMotivoReq] = React.useState(null);
@@ -67,9 +68,9 @@ function App() {
   const [lidas, setLidas] = React.useState([]);
   const [ausModal, setAusModal] = React.useState(false);
 
-  const applyAll = (d) => { setInis(d.inis); setTarefas(d.tarefas); setLanc(d.lanc); setCiclos(d.ciclos); setChamados(d.chamados); setMarcos(d.marcos || []); setAusencias(d.ausencias || []); setCanais(d.canais || P.CANAIS_VAZIO); };
+  const applyAll = (d) => { setInis(d.inis); setTarefas(d.tarefas); setLanc(d.lanc); setCiclos(d.ciclos); setChamados(d.chamados); setMarcos(d.marcos || []); setAusencias(d.ausencias || []); setCanais(d.canais || P.CANAIS_VAZIO); setReuniao(d.reuniao || {}); };
 
-  React.useEffect(() => { if (!window.sb) localStorage.setItem(LS_KEY, JSON.stringify({ inis, tarefas, lanc, ciclos, chamados, marcos, ausencias, canais })); }, [inis, tarefas, lanc, ciclos, chamados, marcos, ausencias, canais]);
+  React.useEffect(() => { if (!window.sb) localStorage.setItem(LS_KEY, JSON.stringify({ inis, tarefas, lanc, ciclos, chamados, marcos, ausencias, canais, reuniao })); }, [inis, tarefas, lanc, ciclos, chamados, marcos, ausencias, canais, reuniao]);
   React.useEffect(() => {
     const h = (e) => { if (e.key === LS_KEY && e.newValue && !window.sb) applyAll({ ...VAZIO, ...JSON.parse(e.newValue) }); };
     window.addEventListener("storage", h); return () => window.removeEventListener("storage", h);
@@ -118,6 +119,8 @@ function App() {
   useRemoteSave("marcos", marcos, (a, b) => window.PortalSync.saveConfig("marcos", b));
   useRemoteSave("ausencias", ausencias, (a, b) => window.PortalSync.saveConfig("ausencias", b));
   useRemoteSave("canais", canais, (a, b) => window.PortalSync.saveConfig("canais", b));
+  // Reunião de Desempenho: um registro por mês ("reuniao:AAAA-MM"), grava só o mês que mudou
+  useRemoteSave("reuniao", reuniao, (a, b) => Object.keys(b || {}).forEach((m) => { if (JSON.stringify((a || {})[m]) !== JSON.stringify(b[m])) window.PortalSync.saveConfig("reuniao:" + m, b[m]); }));
 
   React.useEffect(() => { if (window.lucide) window.lucide.createIcons(); });
   /* ===== Perfil Visualizador: esconde botões de criar/editar/excluir/aceitar/lançar e trava os campos de edição.
@@ -204,7 +207,7 @@ function App() {
   const abrirNotif = (n) => { salvarLidas([...new Set([...lidas, n.id])]); setView(n.view); if (n.key) setDetalheKey(n.key); if (n.chamadoId) setChamadoFoco(n.chamadoId); };
 
   const carregarExemplo = () => { const ex = P.gerarExemplo(); applyAll({ ...VAZIO, ...ex }); };
-  const zerarDados = () => { if (confirm("Apagar todas as iniciativas, atividades, chamados, marcos e dados de canais? Os usuários continuam cadastrados.")) applyAll(VAZIO); };
+  const zerarDados = () => { if (confirm("Apagar todas as iniciativas, atividades, chamados, marcos e indicadores? Os usuários e as reuniões de desempenho continuam.")) applyAll({ ...VAZIO, reuniao }); };
 
   const onOpen = (id) => { setPrevView(view); setSelIni(id); setView("cronograma"); };
   const navIcon = (k, name) => <Icon name={name} size={16} color={view === k ? "#fff" : "#D7E3F2"} />;
@@ -215,6 +218,7 @@ function App() {
     { key: "atendimentos", label: "Atendimentos", icon: navIcon("atendimentos", "headset") },
     { key: "canais", label: "Indicadores", icon: navIcon("canais", "chart-column") },
     ...(isGestao ? [{ key: "usuarios", label: "Usuários", icon: navIcon("usuarios", "users") }] : []),
+    { key: "reuniao", label: "Reunião", icon: navIcon("reuniao", "presentation") },
     { key: "report", label: "Report", icon: navIcon("report", "file-text") },
   ];
 
@@ -245,6 +249,7 @@ function App() {
             <button onClick={zerarDados} style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid var(--danger)", background: "#fff", cursor: "pointer", fontFamily: "var(--font-sans)", fontWeight: 700, color: "var(--danger)" }}>Zerar dados</button>
           </div>
         )}
+        {view === "reuniao" && <window.Reuniao inis={inis} reuniao={reuniao} setReuniao={W(setReuniao)} leitura={leitura} />}
         {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} ciclos={ciclos} canais={canaisResumo} />}
       </main>
       <footer className="no-print" style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: "20px 26px 30px", textAlign: "center" }}>

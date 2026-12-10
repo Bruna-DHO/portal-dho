@@ -126,6 +126,7 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
         <div style={{ flex: 1 }}><Field label="Origem"><Select value={f.origem} onChange={(e) => set("origem", e.target.value)}><option value="Própria">Própria (nasce do DHO)</option><option value="Outra área">Apoio a outra área</option></Select></Field></div>
         {f.origem === "Outra área" && <div style={{ flex: 1 }}><Field label="Área de origem"><Input value={f.area || ""} maxLength={120} onChange={(e) => set("area", e.target.value)} placeholder="ex.: RH Kurumá" /></Field></div>}
       </div>
+      <Field label="Responsável"><Select value={f.resp || ""} onChange={(e) => set("resp", e.target.value)}><option value="">— sem responsável —</option>{(users || []).map((u) => <option key={u.id || u.nome} value={u.nome}>{u.nome}</option>)}{f.resp && !(users || []).some((u) => u.nome === f.resp) && <option value={f.resp}>{f.resp}</option>}</Select></Field>
       {f.natureza === "Projeto" && (
         <div style={{ display: "flex", gap: 12 }}>
           <div style={{ flex: 1 }}><Field label="Início"><Input type="date" value={f.ini || ""} onChange={(e) => set("ini", e.target.value)} /></Field></div>

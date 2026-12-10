@@ -25,6 +25,8 @@ const traduz = (m) => {
   if (/email not confirmed/i.test(t)) return "e-mail ainda não confirmado. Fale com o Administrador.";
   if (/check constraint/i.test(t)) return ERROS["23514"];
   if (/duplicate key/i.test(t)) return ERROS["23505"];
+  if (/bucket not found/i.test(t)) return "a área de imagens ainda não foi criada no Supabase (rode o SQL das imagens).";
+  if (/exceeded the maximum allowed size|payload too large/i.test(t)) return "imagem grande demais. Use uma imagem de até 5 MB.";
   if (/failed to send a request to the edge function|edge function returned/i.test(t)) return "não foi possível falar com o servidor de usuários (função admin-users). Tente de novo.";
   return t ? "não foi possível concluir (" + t + ")." : "não foi possível concluir. Tente de novo.";
 };
@@ -78,7 +80,8 @@ async function loadAll() {
   return {
     inis: inis.map(mapInIniciativa), tarefas: tarefas.map(mapInTarefa), lanc: lanc.map(mapInLanc),
     ciclos: unflattenCiclos(ciclosR, etapasR), chamados: unflattenChamados(chamadosR, ativR),
-    ...Object.fromEntries(cfgR.map((r) => [r.chave, r.valor])),
+    ...Object.fromEntries(cfgR.filter((r) => !r.chave.startsWith("reuniao:")).map((r) => [r.chave, r.valor])),
+    reuniao: Object.fromEntries(cfgR.filter((r) => r.chave.startsWith("reuniao:")).map((r) => [r.chave.slice(8), r.valor])),
   };
 }
 
@@ -184,4 +187,40 @@ const adminCriarUsuario = (payload) => chamarAdmin({ action: "criar_usuario", ..
 const adminResetarSenha = (usuario_id) => chamarAdmin({ action: "resetar_senha", usuario_id });
 
 const estado = () => ({ pend, seq, lastWrite });
-window.PortalSync = { estado, authRestore, onSignedOut, loadAll, saveConfig, saveIniciativas, saveTarefas, saveLanc, saveCiclos, saveChamados, subscribeAll, authSignIn, authSignOut, authUpdatePassword, loadUsuarios, saveUsuarioFields, adminCriarUsuario, adminResetarSenha };
+// ---- imagens (Supabase Storage, área "reuniao"): reduz no navegador antes de enviar ----
+const BUCKET_IMG = "reuniao";
+function reduzirImagem(file, max = 1600, q = 0.85) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob((b) => (b ? res(b) : rej(new Error("Não foi possível ler a imagem."))), "image/jpeg", q);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Arquivo não é uma imagem válida (use PNG ou JPG).")); };
+    img.src = url;
+  });
+}
+async function uploadImagem(file, pasta) {
+  let blob;
+  try { blob = await reduzirImagem(file); } catch (e) { return { error: e.message }; }
+  if (!has()) return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res({ path: fr.result }); fr.readAsDataURL(blob); });
+  const path = `${pasta || "geral"}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await window.sb.storage.from(BUCKET_IMG).upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) return { error: maiuscula(traduz(error.message)) };
+  return { path };
+}
+const _urlCache = {};
+async function urlImagem(path) {
+  if (!path) return "";
+  if (path.startsWith("data:")) return path;
+  const c = _urlCache[path]; if (c && c.exp > Date.now()) return c.url;
+  if (!has()) return "";
+  const { data, error } = await window.sb.storage.from(BUCKET_IMG).createSignedUrl(path, 3600);
+  if (error || !data) return "";
+  _urlCache[path] = { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 };
+  return data.signedUrl;
+}
+
+window.PortalSync = { uploadImagem, urlImagem, estado, authRestore, onSignedOut, loadAll, saveConfig, saveIniciativas, saveTarefas, saveLanc, saveCiclos, saveChamados, subscribeAll, authSignIn, authSignOut, authUpdatePassword, loadUsuarios, saveUsuarioFields, adminCriarUsuario, adminResetarSenha };
