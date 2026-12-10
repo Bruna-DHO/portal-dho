@@ -241,6 +241,26 @@ function TotaisModal({ tipo, admin, anoInicial, onSave, onClose }) {
 }
 
 
+/* lista suspensa de verdade (abre com 1 clique), com a opção "Outra…" para digitar um valor novo */
+function SelectOuNovo({ value, opcoes, onChange, rotuloNovo = "Outra… (digitar)" }) {
+  const { Input, Select } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
+  const lista = [...new Set([...(opcoes || []), ...(value ? [value] : [])])];
+  const [digitando, setDigitando] = React.useState(false);
+  if (digitando) return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ flex: 1 }}><Input autoFocus value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder="Digite e salve" /></div>
+      <button type="button" onClick={() => setDigitando(false)} title="Voltar para a lista" style={{ border: "none", background: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>Lista</button>
+    </div>
+  );
+  return (
+    <Select value={value || ""} onChange={(e) => { if (e.target.value === "__novo") { onChange(""); setDigitando(true); } else onChange(e.target.value); }}>
+      <option value="">— selecione —</option>
+      {lista.map((o) => <option key={o} value={o}>{o}</option>)}
+      <option value="__novo">{rotuloNovo}</option>
+    </Select>
+  );
+}
+
 /* ---------- modal da NF (estrutura da planilha de controle) ---------- */
 function NotaModal({ inicial, anoPadrao, sugestoes, onSave, onDelete, onClose }) {
   const { Modal, Field, Input, Button, Select } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
@@ -282,7 +302,7 @@ function NotaModal({ inicial, anoPadrao, sugestoes, onSave, onDelete, onClose })
       </div>
       <div style={sec}>Classificação</div>
       <div style={g3}>
-        <Field label="Diretoria"><Input list="nf-dir" value={f.diretoria || ""} onChange={(e) => set("diretoria", e.target.value)} /></Field>
+        <Field label="Diretoria"><SelectOuNovo value={f.diretoria} opcoes={sugestoes.diretoria} onChange={(v) => set("diretoria", v)} rotuloNovo="Nova diretoria… (digitar)" /></Field>
         <Field label="Centro de custo"><Input list="nf-cc" value={f.centroCusto || ""} onChange={(e) => set("centroCusto", e.target.value)} /></Field>
         <Field label="Conta contábil"><Input list="nf-conta" value={f.conta || ""} onChange={(e) => set("conta", e.target.value)} /></Field>
         <Field label="Fixo / Variável"><Select value={f.tipo} onChange={(e) => set("tipo", e.target.value)}><option>Fixa</option><option>Variável</option></Select></Field>
@@ -290,8 +310,8 @@ function NotaModal({ inicial, anoPadrao, sugestoes, onSave, onDelete, onClose })
       </div>
       <div style={sec}>Acompanhamento</div>
       <div style={g3}>
-        <Field label="Situação"><Input list="nf-sit" value={f.situacao || ""} onChange={(e) => set("situacao", e.target.value)} /></Field>
-        <Field label="Status"><Input list="nf-st" value={f.status || ""} onChange={(e) => set("status", e.target.value)} /></Field>
+        <Field label="Situação"><SelectOuNovo value={f.situacao} opcoes={sugestoes.situacao} onChange={(v) => set("situacao", v)} /></Field>
+        <Field label="Status"><SelectOuNovo value={f.status} opcoes={sugestoes.status} onChange={(v) => set("status", v)} /></Field>
         <Field label="Lançada no prazo?"><Select value={f.noPrazo === false ? "Não" : "Sim"} onChange={(e) => set("noPrazo", e.target.value === "Sim")}><option>Sim</option><option>Não</option></Select></Field>
       </div>
       <Field label="Observação"><Input value={f.obs || ""} onChange={(e) => set("obs", e.target.value)} /></Field>
