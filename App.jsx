@@ -219,7 +219,8 @@ function App() {
     { key: "iniciativas", label: "Iniciativas", icon: navIcon("iniciativas", "folder-kanban") },
     { key: "atividades", label: "Atividades", icon: navIcon("atividades", "calendar-days") },
     { key: "atendimentos", label: "Atendimentos", icon: navIcon("atendimentos", "headset") },
-    { key: "canais", label: "Indicadores", icon: navIcon("canais", "chart-column") },
+    // aba "Indicadores" (Canais.jsx) desativada por enquanto; para voltar, descomente a linha abaixo e o canais={canaisResumo} do Report
+    // { key: "canais", label: "Indicadores", icon: navIcon("canais", "chart-column") },
     ...(isGestao ? [{ key: "usuarios", label: "Usuários", icon: navIcon("usuarios", "users") }] : []),
     { key: "admin", label: "Administrativo", icon: navIcon("admin", "receipt") },
     { key: "reuniao", label: "Reunião", icon: navIcon("reuniao", "presentation") },
@@ -255,7 +256,7 @@ function App() {
         )}
         {view === "admin" && <window.Administrativo admin={admin} setAdmin={W(setAdmin)} leitura={leitura} />}
         {view === "reuniao" && <window.Reuniao inis={inis} reuniao={reuniao} setReuniao={W(setReuniao)} leitura={leitura} />}
-        {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} ciclos={ciclos} canais={canaisResumo} />}
+        {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} ciclos={ciclos} />}
       </main>
       <footer className="no-print" style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: "20px 26px 30px", textAlign: "center" }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)" }}>Portal Gestão de Pessoas e Cultura | DHO</div>
