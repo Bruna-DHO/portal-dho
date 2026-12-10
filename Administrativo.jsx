@@ -654,3 +654,5 @@ function Administrativo({ admin, setAdmin, leitura }) {
   );
 }
 window.Administrativo = Administrativo;
+/* peças reaproveitadas na Reunião de Desempenho */
+window.AdmUI = { PainelNF, PainelInv, resumoNF, resumoInv, Ranking, Delta, Kpi, Legenda, brl, curto, pct, ADM_MESES, card, rot, tituloCard, numGrande, AZ, ANT, TXT, TXT2, TXT3, LINHA, FUNDO, BOM, RUIM, ALERTA };

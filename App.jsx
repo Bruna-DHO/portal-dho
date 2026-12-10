@@ -255,7 +255,7 @@ function App() {
           </div>
         )}
         {view === "admin" && <window.Administrativo admin={admin} setAdmin={W(setAdmin)} leitura={leitura} />}
-        {view === "reuniao" && <window.Reuniao inis={inis} reuniao={reuniao} setReuniao={W(setReuniao)} leitura={leitura} />}
+        {view === "reuniao" && <window.Reuniao inis={inis} reuniao={reuniao} setReuniao={W(setReuniao)} leitura={leitura} ativs={ativs} chamados={chamados} admin={admin} />}
         {view === "report" && <window.StatusReport inis={inis} lanc={reportLanc} tarefas={reportTarefas} iniById={iniById} chamados={chamados} ciclos={ciclos} />}
       </main>
       <footer className="no-print" style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: "20px 26px 30px", textAlign: "center" }}>
