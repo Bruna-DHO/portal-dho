@@ -15,7 +15,7 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
   const salvar = () => {
     if (!ini || !f.nome || !f.cx) return; if (!confirmaResp(ausencias, f.resp, f.s, f.e)) return;
     const base = { nome: f.nome, descricao: (f.descricao || "").trim(), resp: f.resp, s: f.s, e: f.e || f.s, cx: f.cx, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() };
-    if (nat === "Projeto") setTarefas((t) => [...t, { id: uid("T"), ini: iniId, ...base }]);
+    if (!window.PortalUI.ehCiclica(nat)) setTarefas((t) => [...t, { id: uid("T"), ini: iniId, ...base }]);
     else if (f.cicloId && f.cicloId !== "__novo") setCiclos((cs) => cs.map((c) => c.id === f.cicloId ? { ...c, etapas: [...c.etapas, { id: uid("E"), ...base }] } : c));
     else setCiclos((cs) => [...cs, { id: uid("CI"), ini: iniId, ciclo: f.novoCiclo || f.s.slice(0, 7), etapas: [{ id: uid("E"), ...base }] }]);
     setOk(true); setF((p) => ({ ...p, nome: "", descricao: "", vol: 1 })); setTimeout(() => setOk(false), 2400);
@@ -34,12 +34,12 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
       {ini && (
         <div style={{ background: natBg[nat], borderRadius: 9, padding: "10px 13px", marginBottom: 16, display: "flex", alignItems: "center", gap: 9, fontSize: 12.5 }}>
           <NatureBadge nature={nat} />
-          <span>{nat === "Projeto" ? "Entra no cronograma do projeto." : nat === "Programa" ? "É programa: lance uma entrega do ciclo, com data e quantidade." : "Entra em um ciclo — escolha qual abaixo e informe a quantidade."}</span>
+          <span>{!window.PortalUI.ehCiclica(nat) ? (nat === "Projeto" ? "Entra no cronograma do projeto." : "Entra no cronograma da demanda.") : nat === "Programa" ? "É programa: lance uma entrega do ciclo, com data e quantidade." : "Entra em um ciclo — escolha qual abaixo e informe a quantidade."}</span>
         </div>
       )}
       {ini && (
         <>
-          {nat !== "Projeto" && (
+          {window.PortalUI.ehCiclica(nat) && (
             <div style={{ display: "flex", gap: 12 }}>
               <div style={{ flex: 1 }}><Field label="Ciclo"><Select value={f.cicloId} onChange={(e) => set("cicloId", e.target.value)}>{ciclosIni.map((c) => <option key={c.id} value={c.id}>{c.ciclo}</option>)}<option value="__novo">+ Novo ciclo</option></Select></Field></div>
               {f.cicloId === "__novo" && <div style={{ flex: 1 }}><Field label="Nome do novo ciclo"><Input value={f.novoCiclo} onChange={(e) => set("novoCiclo", e.target.value)} placeholder="ex.: Turma 2026, Dez/2026" /></Field></div>}

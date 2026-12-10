@@ -82,7 +82,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
                                     <td style={{ padding: "11px 12px" }} title={i.motivoStatus ? "Motivo: " + i.motivoStatus : ""}><StatusBadge status={i.status} />{["Paralisado", "Encerrado", "Concluído"].includes(i.status) && i.motivoStatus && <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 3, maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.motivoStatus}</div>}</td>
                   <td style={{ padding: "11px 12px" }}>
                     <div style={{ display: "flex", gap: 4, alignItems: "center", justifyContent: "flex-end" }}>
-                      <button onClick={() => onOpen(i.id)} style={{ color: "var(--blue-light)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12.5, fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }}>{i.natureza === "Projeto" ? "Cronograma →" : "Ciclos →"}</button>
+                      <button onClick={() => onOpen(i.id)} style={{ color: "var(--blue-light)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12.5, fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }}>{!P.ehCiclica(i.natureza) ? "Cronograma →" : "Ciclos →"}</button>
                       <Button variant="icon" onClick={() => setModal(i)} title="Editar"><Icon name="pencil" size={15} /></Button>
                       <Button variant="icon" onClick={() => del(i)} title="Excluir" style={{ color: "var(--danger)" }}><Icon name="trash-2" size={15} /></Button>
                     </div>

@@ -221,6 +221,13 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
   const dur = item.ini && item.fim ? daysBetween(item.ini, item.fim) : 0;
   const execs = ts.reduce((s, t) => s + (t.vol || 0), 0);
   const exportar = () => exportCSV(`cronograma-${item.nome}.csv`, ["ID", "Atividade", "Quantidade", "Status", "Responsável", "Categoria", "Início", "Fim", "Dias"], ts.map((t) => [t.wbs, t.titulo, t.fase ? "—" : t.vol, t.statusView, t.resp, P.catLabel(t.cx), fmtY(t.s), fmtY(t.e), t.s && t.e ? daysBetween(t.s, t.e) + 1 : ""]));
+  const perdidos = (ciclos || []).filter((c) => c.ini === selIni);
+  const trazerDosCiclos = () => {
+    const ids = new Set(perdidos.map((c) => c.id));
+    const novas = perdidos.flatMap((c) => (c.etapas || []).map(({ id, ...e }) => ({ ...e, id: uid("T"), ini: selIni })));
+    setTarefas((prev) => [...prev, ...novas]);
+    setCiclos((prev) => prev.filter((c) => !ids.has(c.id)));
+  };
   const novaLinha = () => setTarefas((prev) => [...prev, { id: uid("T"), ini: selIni, nome: "Nova atividade", resp: user.nome, cx: "P", vol: 1, s: TODAY, e: TODAY, status: "Não iniciado", aceita: true, criadoPor: user.nome, criadoTs: Date.now() }]);
   const Stat = ({ label, val }) => <div><div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>{label}</div><div style={{ fontSize: 15, fontWeight: 800, color: "var(--ink)" }}>{val}</div></div>;
   return (
@@ -229,6 +236,12 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
         <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
         <Button variant="primary" icon={<Icon name="plus-circle" size={15} />} onClick={novaLinha}>Nova atividade</Button>
       </Header>
+      {perdidos.length > 0 && (
+        <Card style={{ padding: "12px 16px", marginBottom: 14, background: "#fff7e6", border: "1px solid #f5c26b", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontFamily: "var(--font-sans)" }}>
+          <span style={{ flex: 1, fontSize: 13 }}><b>{perdidos.reduce((s, c) => s + (c.etapas || []).length, 0)} atividade(s)</b> desta iniciativa foram gravadas como ciclo ({perdidos.map((c) => c.ciclo).join(", ")}) e por isso não aparecem aqui.</span>
+          <Button variant="primary" icon={<Icon name="arrow-down-to-line" size={15} />} onClick={trazerDosCiclos}>Trazer para o cronograma</Button>
+        </Card>
+      )}
       <Card style={{ padding: 18, marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14, fontFamily: "var(--font-sans)" }}>
           <div style={{ fontWeight: 800, fontSize: 17 }}>{item.nome}</div><NatureBadge nature={item.natureza} /><StatusBadge status={item.status} />{["Paralisado", "Encerrado", "Concluído"].includes(item.status) && item.motivoStatus && <span style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>Motivo: {item.motivoStatus}</span>}
