@@ -80,8 +80,9 @@ async function loadAll() {
   return {
     inis: inis.map(mapInIniciativa), tarefas: tarefas.map(mapInTarefa), lanc: lanc.map(mapInLanc),
     ciclos: unflattenCiclos(ciclosR, etapasR), chamados: unflattenChamados(chamadosR, ativR),
-    ...Object.fromEntries(cfgR.filter((r) => !r.chave.startsWith("reuniao:")).map((r) => [r.chave, r.valor])),
+    ...Object.fromEntries(cfgR.filter((r) => !/^(reuniao|admin):/.test(r.chave)).map((r) => [r.chave, r.valor])),
     reuniao: Object.fromEntries(cfgR.filter((r) => r.chave.startsWith("reuniao:")).map((r) => [r.chave.slice(8), r.valor])),
+    admin: Object.fromEntries(cfgR.filter((r) => r.chave.startsWith("admin:")).map((r) => [r.chave.slice(6), r.valor])),
   };
 }
 
