@@ -177,7 +177,7 @@ function VisaoGeral({ mes, inis, dados, edit, upd }) {
         <CaixaNatureza titulo="Projetos" itens={proj} flex="2 1 460px" colunas={proj.length > 4 ? 2 : 1} edit={edit} ocultas={dados.ocultas} toggle={toggle} />
         <CaixaNatureza titulo="Programas" itens={por("Programa")} flex="1 1 320px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />
         <CaixaNatureza titulo="Processos" itens={por("Processo")} flex="1 1 320px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />
-        {por("Demanda Avulsa").length > 0 && <CaixaNatureza titulo="Demandas avulsas" itens={por("Demanda Avulsa")} flex="1 1 320px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />}
+        <CaixaNatureza titulo="Demandas avulsas" itens={por("Demanda Avulsa")} flex="1 1 320px" edit={edit} ocultas={dados.ocultas} toggle={toggle} />
       </div>
     </Slide>
   );
@@ -194,6 +194,7 @@ function Quadro({ mes, inis, dados, edit, upd }) {
   const projetos = vis.filter((i) => i.natureza === "Projeto");
   const projConcl = projetos.filter((i) => fim.includes(i.status)).length;
   const progAnd = vis.filter((i) => i.natureza === "Programa" && !fim.includes(i.status) && i.status !== "Paralisado").length;
+  const demAnd = vis.filter((i) => i.natureza === "Demanda Avulsa" && !fim.includes(i.status)).length;
   const setLinha = (id, k, v) => upd((d) => ({ ...d, quadro: d.quadro.map((l) => (l.id === id ? { ...l, [k]: v } : l)) }));
   const mover = (idx, dir) => upd((d) => { const q = d.quadro.slice(); const j = idx + dir; if (j < 0 || j >= q.length) return d; [q[idx], q[j]] = [q[j], q[idx]]; return { ...d, quadro: q }; });
   const tirar = (id) => upd((d) => ({ ...d, quadro: d.quadro.filter((l) => l.id !== id) }));
@@ -209,6 +210,7 @@ function Quadro({ mes, inis, dados, edit, upd }) {
         <ReuKpi valor={projetos.length - projConcl} rotulo="Projetos em andamento" />
         <ReuKpi valor={projConcl} rotulo="Projetos concluídos" />
         <ReuKpi valor={progAnd} rotulo="Programas em andamento" />
+        <ReuKpi valor={demAnd} rotulo="Demandas avulsas em aberto" />
       </div>
       <div style={{ overflowX: "auto", border: "1px solid " + R_LINHA, borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
