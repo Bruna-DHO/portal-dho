@@ -1,6 +1,6 @@
 /* Volumetria — volume realizado por atividade, por pessoa e por mês, no formato pedido pela Excelência Operacional.
-   Guardado em app_config "volumetria": { corte: "AAAA-MM", historico: [...linhas importadas da planilha], ajustes: { chave: { per, obs } } }
-   Até o mês de corte os números vêm da planilha importada; depois, das atividades CONCLUÍDAS no portal (soma da Quantidade, pelo mês da data de fim). */
+   Guardado em app_config "volumetria": { historico: [...linhas importadas da planilha], ajustes: { chave: { per, obs } } }
+   Volume de cada mês = planilha importada + atividades CONCLUÍDAS no portal (soma da Quantidade, pelo mês da data de fim), inclusive datas retroativas. */
 const VOL_MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const VOL_PERIODICIDADES = ["Diário", "Semanal", "Quinzenal", "Mensal", "Trimestral", "Semestral", "Anual", "Sob demanda"];
 const volNorm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -64,7 +64,6 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
   const { Icon, inputBase, exportCSV, concluido } = window.PortalUI;
   const A = window.AdmUI;
   const V = volumetria || {};
-  const corte = V.corte || "";
   const historico = V.historico || [];
   const ajustes = V.ajustes || {};
   const hoje = new Date();
@@ -77,30 +76,31 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
   const aviso = (t) => { setMsg(t); setTimeout(() => setMsg(""), 8000); };
   const meses = VOL_MESES.map((_, i) => `${ano}-${String(i + 1).padStart(2, "0")}`);
 
-  /* monta as linhas: planilha até o corte + portal depois do corte */
-  const linhas = React.useMemo(() => {
+  /* monta as linhas: planilha importada + atividades concluídas no portal */
+  const [linhas, duplas] = React.useMemo(() => {
     const mapa = {};
-    const pega = (pes, projeto, atividade) => { const k = chaveVol(pes, projeto, atividade); return (mapa[k] = mapa[k] || { k, pessoa: pes, projeto, atividade, obs: "", per: "", cat: "", nat: "", vol: {}, fonte: new Set() }); };
+    const pega = (pes, projeto, atividade) => { const k = chaveVol(pes, projeto, atividade); return (mapa[k] = mapa[k] || { k, pessoa: pes, projeto, atividade, obs: "", per: "", cat: "", nat: "", vol: {}, pl: {}, po: {} }); };
     historico.forEach((h) => {
       const r = pega(h.pessoa, h.projeto, h.atividade);
       if (h.obs && !r.obs) r.obs = h.obs; if (h.per && !r.per) r.per = h.per; if (h.cat && !r.cat) r.cat = h.cat;
-      Object.entries(h.vol || {}).forEach(([am, n]) => { if (!corte || am <= corte) { r.vol[am] = (r.vol[am] || 0) + n; r.fonte.add("planilha"); } });
+      Object.entries(h.vol || {}).forEach(([am, n]) => { r.vol[am] = (r.vol[am] || 0) + n; r.pl[am] = (r.pl[am] || 0) + n; });
     });
     (ativs || []).forEach((a) => {
       if (a.fase || !concluido(a.status) || !a.e) return;
       const am = String(a.e).slice(0, 7);
-      if (corte && am <= corte) return;
       const pes = primeiroNome(a.resp); if (!pes) return;
       const projeto = a.kind === "cha" ? "Atendimentos" : (a.grupo || "—");
       const r = pega(pes, projeto, a.titulo || "—");
-      r.vol[am] = (r.vol[am] || 0) + (a.vol || 1);
-      if (!r.cat) r.cat = a.cx || "P"; if (!r.nat) r.nat = a.nat; r.fonte.add("portal");
+      r.vol[am] = (r.vol[am] || 0) + (a.vol || 1); r.po[am] = (r.po[am] || 0) + (a.vol || 1);
+      if (!r.cat) r.cat = a.cx || "P"; if (!r.nat) r.nat = a.nat;
     });
-    return Object.values(mapa).map((r) => {
+    const lista = Object.values(mapa).map((r) => {
       const aj = ajustes[r.k] || {};
       return { ...r, per: aj.per || r.per || perAuto(r.nat), obs: aj.obs !== undefined ? aj.obs : r.obs, perAjustado: !!aj.per };
     }).sort((a, b) => a.pessoa.localeCompare(b.pessoa, "pt-BR") || a.projeto.localeCompare(b.projeto, "pt-BR") || a.atividade.localeCompare(b.atividade, "pt-BR"));
-  }, [historico, ativs, corte, ajustes]);
+    const dup = []; lista.forEach((r) => Object.keys(r.po).forEach((am) => { if (r.pl[am]) dup.push([r, am]); }));
+    return [lista, dup];
+  }, [historico, ativs, ajustes]);
 
   const doAno = linhas.filter((r) => meses.some((am) => r.vol[am]));
   const pessoas = [...new Set(doAno.map((r) => r.pessoa))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -118,12 +118,12 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
     try {
       const r = await lerPlanilhaVolumetria(file);
       if (!r.linhas.length) { aviso("Não encontrei abas com as colunas Projeto e Atividade."); return; }
-      setMsg(""); setImportacao({ ...r, corte: corte || ultimoMesFechado });
+      setMsg(""); setImportacao(r);
     } catch (err) { aviso(err.message || "Não foi possível ler a planilha."); }
   };
   const confirmarImportacao = () => {
-    setVolumetria((v) => ({ ...(v || {}), historico: importacao.linhas, corte: importacao.corte }));
-    aviso(`${importacao.linhas.length} linha(s) importada(s). Até ${rotMes(importacao.corte)} valem os números da planilha; depois, as atividades concluídas no portal.`);
+    setVolumetria((v) => { const { corte: _c, ...resto } = v || {}; return { ...resto, historico: importacao.linhas }; });
+    aviso(`${importacao.linhas.length} linha(s) importada(s). O volume de cada mês soma a planilha e as atividades concluídas no portal.`);
     setImportacao(null);
   };
 
@@ -171,11 +171,13 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
       {msg && <div role="status" style={{ background: "#eef4fb", color: "#0f2a4a", border: "1px solid #cfe0f3", borderRadius: 10, padding: "8px 12px", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
       <div style={{ background: FUNDO, border: "1px solid " + LINHA, borderRadius: 10, padding: "9px 12px", fontSize: 12.5, color: "#475467", marginBottom: 14, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <Icon name="info" size={14} color="#1f5fa8" />
-        {corte ? <span>Até <b>{rotMes(corte)}</b> os números vêm da planilha importada; a partir de <b>{rotMes(meses.find((am) => am > corte) || corte)}</b>, das atividades <b>concluídas</b> no portal (soma da Quantidade, pelo mês da data de fim).</span>
-          : <span>Os números vêm das atividades <b>concluídas</b> no portal (soma da Quantidade, pelo mês da data de fim). Para trazer o histórico, use "Importar planilha".</span>}
-        {!leitura && corte && <label style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>Planilha vale até <input aria-label="Mês de corte" type="month" value={corte} onChange={(e) => e.target.value && setVolumetria((v) => ({ ...(v || {}), corte: e.target.value }))} style={{ ...inputBase, width: 150, padding: "4px 8px" }} /></label>}
+        <span>O volume de cada mês soma a <b>planilha importada</b>{historico.length ? ` (${historico.length} linhas)` : ""} e as atividades <b>concluídas</b> no portal, inclusive com data retroativa (soma da Quantidade, pelo mês da data de fim).</span>
       </div>
-
+      {duplas.length > 0 && (
+        <div style={{ background: "#fef3e2", border: "1px solid #f5c26b", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, color: "#7a2e0e", marginBottom: 14 }}>
+          <b>Atenção: {duplas.length} célula(s) somam planilha + portal para a mesma atividade no mesmo mês</b> (em laranja na tabela). Confira se não é a mesma execução lançada duas vezes: {duplas.slice(0, 3).map(([r, am]) => `${r.atividade} (${r.pessoa}, ${rotMes(am)})`).join("; ")}{duplas.length > 3 ? "…" : ""}.
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 14 }}>
         <div style={{ ...card, borderTop: "3px solid #1f5fa8" }}><div style={A ? A.rot : {}}>Execuções em {ano}</div><div style={A ? A.numGrande : {}}>{totAno.toLocaleString("pt-BR")}</div><div style={{ fontSize: 12.5, color: TXT3, marginTop: 4 }}>{doAno.length} atividade(s)</div></div>
         <div style={card}><div style={A ? A.rot : {}}>Em {rotMes(mesRef)}</div><div style={A ? A.numGrande : {}}>{totMes(doAno, mesRef).toLocaleString("pt-BR")}</div><div style={{ fontSize: 12.5, color: TXT3, marginTop: 4 }}>último mês fechado</div></div>
@@ -196,7 +198,7 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
           <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1500, fontFamily: "var(--font-sans)" }}>
             <thead><tr>
               <th style={th}>Projeto</th><th style={th}>Atividade</th><th style={th}>Resp.</th><th style={th}>Observação</th><th style={th}>Periodicidade</th><th style={{ ...th, textAlign: "center" }}>Cat.</th>
-              {meses.map((am) => <th key={am} style={{ ...th, textAlign: "right", background: corte && am <= corte ? "#f2f4f7" : th.background }} title={corte && am <= corte ? "Da planilha importada" : "Das atividades concluídas no portal"}>{rotMes(am)}</th>)}
+              {meses.map((am) => <th key={am} style={{ ...th, textAlign: "right" }}>{rotMes(am)}</th>)}
               <th style={{ ...th, textAlign: "right" }}>Total</th>
             </tr></thead>
             <tbody>
@@ -208,7 +210,7 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
                   <td style={{ ...td, minWidth: 170 }}>{leitura ? (r.obs || "") : <input aria-label={"Observação de " + r.atividade} defaultValue={r.obs || ""} onBlur={(e) => { if (e.target.value !== (r.obs || "")) ajustar(r.k, "obs", e.target.value); }} placeholder="—" style={{ ...inputBase, padding: "4px 6px", fontSize: 12 }} />}</td>
                   <td style={td}>{leitura ? r.per : <select aria-label={"Periodicidade de " + r.atividade} value={r.per} onChange={(e) => ajustar(r.k, "per", e.target.value)} style={{ ...inputBase, width: "auto", padding: "4px 6px", fontSize: 12, fontWeight: r.perAjustado ? 700 : 400 }}>{[...new Set([...VOL_PERIODICIDADES, r.per])].map((p) => <option key={p}>{p}</option>)}</select>}</td>
                   <td style={{ ...td, textAlign: "center", fontWeight: 700 }}>{r.cat || "—"}</td>
-                  {meses.map((am) => <td key={am} style={{ ...td, textAlign: "right", color: r.vol[am] ? "#101828" : "#c0c6d0", background: corte && am <= corte ? "#fafbfc" : "transparent" }}>{r.vol[am] ? r.vol[am].toLocaleString("pt-BR") : am <= ultimoMesFechado ? 0 : ""}</td>)}
+                  {meses.map((am) => <td key={am} title={r.vol[am] ? `Planilha: ${r.pl[am] || 0} · Portal: ${r.po[am] || 0}` : undefined} style={{ ...td, textAlign: "right", color: r.vol[am] ? "#101828" : "#c0c6d0", background: r.pl[am] && r.po[am] ? "#fde7c8" : r.po[am] ? "#eef4fb" : "transparent", fontWeight: r.po[am] ? 700 : 400 }}>{r.vol[am] ? r.vol[am].toLocaleString("pt-BR") : am <= ultimoMesFechado ? 0 : ""}</td>)}
                   <td style={{ ...td, textAlign: "right", fontWeight: 800 }}>{totalLinha(r).toLocaleString("pt-BR")}</td>
                 </tr>
               ))}
@@ -219,15 +221,13 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
           </table>
         </div>
       </div>
-      <div style={{ fontSize: 12, color: TXT3, marginTop: 8 }}>Periodicidade em negrito = ajustada por você. Sem ajuste, Programa e Processo ficam "Mensal" e os demais "Sob demanda". Meses em cinza vêm da planilha importada.</div>
+      <div style={{ fontSize: 12, color: TXT3, marginTop: 8 }}>Periodicidade em negrito = ajustada por você. Sem ajuste, Programa e Processo ficam "Mensal" e os demais "Sob demanda". Células em azul têm volume do portal; em laranja, planilha + portal (passe o mouse para ver cada parte).</div>
 
       {importacao && (
         <Modal title="Importar planilha de volumetria" sub="Confira antes de confirmar. Uma nova importação substitui a anterior." onClose={() => setImportacao(null)} width={600}>
           <div style={{ fontSize: 13.5, marginBottom: 10 }}><b>{importacao.linhas.length} linha(s)</b> encontradas: {Object.entries(importacao.porPessoa).map(([p, n]) => `${p} (${n})`).join(", ")}.</div>
           {importacao.avisos.length > 0 && <div style={{ background: "#fef3e2", border: "1px solid #f5c26b", borderRadius: 10, padding: "8px 12px", fontSize: 12.5, marginBottom: 12 }}><b>Atenção:</b><ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{importacao.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul></div>}
-          <label style={{ display: "block", fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Usar os números da planilha até o mês:</label>
-          <input aria-label="Usar planilha até" type="month" value={importacao.corte} onChange={(e) => setImportacao({ ...importacao, corte: e.target.value })} style={{ ...inputBase, width: 180 }} />
-          <div style={{ fontSize: 12.5, color: TXT3, margin: "6px 0 14px" }}>Depois desse mês, o portal calcula sozinho pelas atividades concluídas. Dá para mudar depois.</div>
+          <div style={{ fontSize: 12.5, color: TXT3, margin: "0 0 14px" }}>Os números da planilha serão somados às atividades concluídas no portal.</div>
           <div style={{ display: "flex", gap: 10 }}>
             <Button variant="primary" onClick={confirmarImportacao} style={{ flex: 1, justifyContent: "center" }}>Confirmar importação</Button>
             <Button variant="ghost" onClick={() => setImportacao(null)}>Cancelar</Button>
