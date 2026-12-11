@@ -46,6 +46,7 @@ function App() {
   const init = React.useMemo(loadLocal, []);
   const [user, setUser] = React.useState(null);
   const [view, setView] = React.useState("painel");
+  const [dadosProntos, setDadosProntos] = React.useState(!window.sb);
   const [inis, setInis] = React.useState(init.inis);
   const [tarefas, setTarefas] = React.useState(init.tarefas);
   const [lanc, setLanc] = React.useState(init.lanc);
@@ -95,6 +96,7 @@ function App() {
     const full = { ...VAZIO, ...d };
     applyAll(full);
     prevRef.current = { ...full };
+    setDadosProntos(true);
     setTimeout(() => { applyingRemote.current = false; }, 0);
     return true;
   }, []);
@@ -268,6 +270,7 @@ function App() {
         <button onClick={() => setMinhaSenhaModal(true)} style={{ marginTop: 8, background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 11.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Alterar minha senha</button>
       </footer>
       {ausModal && <window.AusenciasModal ausencias={ausencias} setAusencias={W(setAusencias)} users={usersAtivos} user={user} podeTodos={isGestao} onClose={() => setAusModal(false)} />}
+      {dadosProntos && user && !trocarSenha && <window.BoasVindas user={user} ativs={ativs} ausencias={ausencias} chamados={chamados} onVerAtividades={() => setView("atividades")} />}
       {motivoReq && <P.MotivoModal info={motivoReq} onDone={(m) => { motivoReq.res(m); setMotivoReq(null); }} />}
       {detalhe && <P.AtividadeDetalheModal a={detalhe} users={usersAtivos} user={user} ausencias={ausencias} onPatch={(p) => !leitura && patchAtivComMotivo(detalhe.key, p)} onDelete={leitura ? null : () => deleteAtiv(detalhe.key)} onClose={() => setDetalheKey(null)} />}
       {trocarSenha && <window.AlterarSenhaModal user={user} setUsers={setUsers} obrigatorio onClose={(novaSenha) => { if (novaSenha) { setUser({ ...user, senha: novaSenha, precisaTrocarSenha: false }); setTrocarSenha(false); } }} />}
