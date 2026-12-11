@@ -136,7 +136,7 @@ function ItemVisao({ ini, edit, oculto, onToggle }) {
   const s = REU_SIT[ini.status] || { cor: "#8a8f98", icone: "" };
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: "1px solid " + R_LINHA, opacity: oculto ? 0.35 : 1 }}>
-      <Avatar nome={ini.resp} size={30} />
+      <div style={{ display: "flex", flex: "none" }} title={[ini.resp, ...(ini.envolvidos || [])].filter(Boolean).join(", ")}>{[ini.resp, ...(ini.envolvidos || []).filter((n) => n !== ini.resp)].filter(Boolean).slice(0, 3).map((n, k) => <div key={n} style={{ marginLeft: k ? -10 : 0, borderRadius: "50%", boxShadow: "0 0 0 2px #fff" }}><Avatar nome={n} size={30} /></div>)}{!ini.resp && <Avatar nome="" size={30} />}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 14, color: R_TXT, lineHeight: 1.3, overflowWrap: "anywhere" }}>{ini.nome}</div>
         {ini.status === "Paralisado" && ini.motivoStatus && <div style={{ fontSize: 11.5, color: "#b42318", marginTop: 2 }}>{ini.motivoStatus}</div>}

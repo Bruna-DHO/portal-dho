@@ -247,7 +247,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
           <div style={{ fontWeight: 800, fontSize: 17 }}>{item.nome}</div><NatureBadge nature={item.natureza} /><StatusBadge status={item.status} />{["Paralisado", "Encerrado", "Concluído"].includes(item.status) && item.motivoStatus && <span style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>Motivo: {item.motivoStatus}</span>}
         </div>
         <div style={{ display: "flex", gap: 28, flexWrap: "wrap", fontFamily: "var(--font-sans)" }}>
-          <Stat label="Início" val={fmtY(item.ini)} /><Stat label="Fim previsto" val={fmtY(item.fim)} /><Stat label="Duração" val={dur + " dias"} /><Stat label="Atividades" val={ts.length} /><Stat label="Total de execuções" val={execs} /><Stat label="Responsável" val={item.resp ? nomeCurto(item.resp) : "—"} />
+          <Stat label="Início" val={fmtY(item.ini)} /><Stat label="Fim previsto" val={fmtY(item.fim)} /><Stat label="Duração" val={dur + " dias"} /><Stat label="Atividades" val={ts.length} /><Stat label="Total de execuções" val={execs} /><Stat label="Responsável" val={P.nomesPessoas(item.resp, item.envolvidos)} />
           <div><div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>Conclusão</div><ProgressBar pct={pct} color="var(--nat-projeto)" width={100} /></div>
         </div>
       </Card>

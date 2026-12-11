@@ -114,7 +114,7 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
     if (!f.nome) return;
     if (precisaMotivo && !motivo.trim()) return;
     // o histórico (com o motivo) é gravado por aplicarPatch, em Iniciativas.save
-    onSave({ ...f, resp: f.resp || "", id: initial ? initial.id : nextId, status: f.status || "Em estruturação", ...(mudouStatus ? { motivoStatus: motivo.trim() } : {}) });
+    onSave({ ...f, resp: f.resp || "", envolvidos: (f.envolvidos || []).filter((n) => n !== f.resp), id: initial ? initial.id : nextId, status: f.status || "Em estruturação", ...(mudouStatus ? { motivoStatus: motivo.trim() } : {}) });
   };
   const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: Boas-vindas à Liderança, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos.", "Demanda Avulsa": "Pedido pontual, que não se repete. Tem datas e atividades como um projeto, mas é mais simples." }[f.natureza];
   return (
@@ -127,6 +127,7 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
         {f.origem === "Outra área" && <div style={{ flex: 1 }}><Field label="Área de origem"><Input value={f.area || ""} maxLength={120} onChange={(e) => set("area", e.target.value)} placeholder="ex.: RH Kurumá" /></Field></div>}
       </div>
       <Field label="Responsável"><Select value={f.resp || ""} onChange={(e) => set("resp", e.target.value)}><option value="">— sem responsável —</option>{(users || []).map((u) => <option key={u.id || u.nome} value={u.nome}>{u.nome}</option>)}{f.resp && !(users || []).some((u) => u.nome === f.resp) && <option value={f.resp}>{f.resp}</option>}</Select></Field>
+      <window.PortalUI.PessoasExtras value={f.envolvidos} principal={f.resp} users={users} rotulo="Outros responsáveis" onChange={(v) => set("envolvidos", v)} />
       {!window.PortalUI.ehCiclica(f.natureza) && (
         <div style={{ display: "flex", gap: 12 }}>
           <div style={{ flex: 1 }}><Field label="Início"><Input type="date" value={f.ini || ""} onChange={(e) => set("ini", e.target.value)} /></Field></div>

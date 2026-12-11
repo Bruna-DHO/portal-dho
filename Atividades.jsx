@@ -87,7 +87,7 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
   const [marcoModal, setMarcoModal] = React.useState(null);
 
   const minhasNovas = ativs.filter((a) => a.resp === me && a.pendenteAceite);
-  const ativsF = ativs.filter((a) => !fResp || a.resp === fResp);
+  const ativsF = ativs.filter((a) => !fResp || a.resp === fResp || (a.envolvidos || []).includes(fResp));
   const seg = mondayOf(TODAY);
   let start, end, titulo;
   if (period === "hoje") { start = end = TODAY; titulo = "Hoje · " + fmtY(TODAY); }
@@ -111,7 +111,7 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
         <div style={{ fontSize: 13.5, fontWeight: 600 }}>{a.titulo}{a.vol > 1 && <span title={"Quantidade: " + a.vol} style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "var(--blue-dark)", background: "var(--soft-blue)", borderRadius: 10, padding: "1px 7px" }}>×{a.vol}</span>}</div>
         <div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>{[a.grupo, a.sub].filter(Boolean).join(" · ")}<AprovChip status={a.aprov} />{a.depAguardando && <Chip color="var(--warning)" bg="var(--soft-orange)" icon="link">aguarda {nomeCurto(a.depAguardando.resp)}: {a.depAguardando.titulo}</Chip>}</div>
       </div>
-      <div style={{ fontSize: 12, color: "var(--slate)", width: 120, textAlign: "right" }}>{nomeCurto(a.resp)}</div>
+      <div style={{ fontSize: 12, color: "var(--slate)", width: 120, textAlign: "right" }} title={(a.pessoas || [a.resp]).join(", ")}>{window.PortalUI.nomesPessoas(a.resp, a.envolvidos)}</div>
       <div style={{ width: 150, textAlign: "right" }}><StatusBadge status={a.statusView} /></div>
       {a.pendenteAceite && a.resp === me ? (
         <div style={{ display: "flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>

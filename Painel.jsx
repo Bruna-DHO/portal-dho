@@ -9,7 +9,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
   const [fAte, setFAte] = React.useState("");
 
   const responsaveis = Array.from(new Set([...users.map((u) => u.nome), ...ativs.map((a) => a.resp).filter(Boolean)]));
-  const passa = (a) => (!fIni || a.iniId === fIni) && (!fResp || a.resp === fResp) && (!fDe || (a.e || a.s || "") >= fDe) && (!fAte || (a.s || "") <= fAte);
+  const passa = (a) => (!fIni || a.iniId === fIni) && (!fResp || a.resp === fResp || (a.envolvidos || []).includes(fResp)) && (!fDe || (a.e || a.s || "") >= fDe) && (!fAte || (a.s || "") <= fAte);
   const ativsF = ativs.filter(passa);
   const inisF = fIni ? inis.filter((i) => i.id === fIni) : inis;
 

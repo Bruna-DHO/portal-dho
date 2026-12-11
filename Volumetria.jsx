@@ -88,11 +88,13 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
     (ativs || []).forEach((a) => {
       if (a.fase || !concluido(a.status) || !a.e) return;
       const am = String(a.e).slice(0, 7);
-      const pes = primeiroNome(a.resp); if (!pes) return;
       const projeto = a.kind === "cha" ? "Atendimentos" : (a.grupo || "—");
-      const r = pega(pes, projeto, a.titulo || "—");
-      r.vol[am] = (r.vol[am] || 0) + (a.vol || 1); r.po[am] = (r.po[am] || 0) + (a.vol || 1);
-      if (!r.cat) r.cat = a.cx || "P"; if (!r.nat) r.nat = a.nat;
+      /* atividade com mais de uma pessoa: replica a linha para cada envolvido, com o mesmo volume */
+      [...new Set((a.pessoas || [a.resp]).map(primeiroNome).filter(Boolean))].forEach((pes) => {
+        const r = pega(pes, projeto, a.titulo || "—");
+        r.vol[am] = (r.vol[am] || 0) + (a.vol || 1); r.po[am] = (r.po[am] || 0) + (a.vol || 1);
+        if (!r.cat) r.cat = a.cx || "P"; if (!r.nat) r.nat = a.nat;
+      });
     });
     const lista = Object.values(mapa).map((r) => {
       const aj = ajustes[r.k] || {};

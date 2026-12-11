@@ -72,7 +72,7 @@ const USERS0 = [
 const gerarSenha = () => rnd(6);
 
 /* ===== Log de alterações ===== */
-const LOG_LABELS = { descricao: "Descrição", vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
+const LOG_LABELS = { envolvidos: "Também participam", descricao: "Descrição", vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
 const fmtVal = (v) => { if (v === true) return "Sim"; if (v === false) return "Não"; if (v == null || v === "") return "—"; if (typeof v === "object") return v.status || "—"; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtY(v); return String(v); };
 function aplicarPatch(obj, patch, por) {
   const log = [...(obj.log || [])];
@@ -121,6 +121,8 @@ function todasAtividades({ inis, tarefas, ciclos, chamados, lanc }) {
     a.depAguardando = dep && !concluido(dep.status) ? dep : null;
     a.pendenteAceite = !!a.raw.nova && !a.raw.aceita && !a.raw.recusada;
     a.fase = ehFase(a.raw);
+    a.envolvidos = (Array.isArray(a.raw.envolvidos) ? a.raw.envolvidos : []).filter((n) => n && n !== a.resp);
+    a.pessoas = [a.resp, ...a.envolvidos].filter(Boolean);
     a.vol = a.fase ? 0 : qtdDe(a.raw);
   });
   return out;
@@ -334,6 +336,26 @@ function MotivoModal({ info, onDone }) {
 
 function F({ label, children, span }) { return <div style={{ gridColumn: span ? "1 / -1" : "auto" }}><div style={{ fontSize: 11, fontWeight: 700, color: "var(--slate)", marginBottom: 4 }}>{label}</div>{children}</div>; }
 
+/* outras pessoas envolvidas (além do responsável principal): botões que ligam/desligam */
+function PessoasExtras({ value, onChange, users, principal, rotulo = "Também participam" }) {
+  const sel = (Array.isArray(value) ? value : []).filter((n) => n !== principal);
+  const lista = (users || []).filter((u) => u.ativo !== false && u.nome !== principal);
+  const alterna = (n) => onChange(sel.includes(n) ? sel.filter((x) => x !== n) : [...sel, n]);
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)", marginBottom: 6 }}>{rotulo} <span style={{ fontWeight: 400, color: "var(--muted)" }}>(opcional)</span></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {lista.map((u) => { const on = sel.includes(u.nome); return (
+          <button key={u.nome} type="button" aria-pressed={on} onClick={() => alterna(u.nome)} style={{ padding: "5px 11px", borderRadius: 16, border: "1px solid " + (on ? "var(--blue-dark)" : "var(--line)"), background: on ? "var(--blue-dark)" : "#fff", color: on ? "#fff" : "var(--ink)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-sans)" }}>{on ? "✓ " : "+ "}{nomeCurto(u.nome)}</button>
+        ); })}
+        {!lista.length && <span style={{ fontSize: 12, color: "var(--muted)" }}>Sem outras pessoas cadastradas.</span>}
+      </div>
+    </div>
+  );
+}
+/* "Bruna Pádua +1" para listas */
+const nomesPessoas = (principal, extras) => { const e = (extras || []).filter((n) => n && n !== principal); return (principal ? nomeCurto(principal) : "—") + (e.length ? " +" + e.length : ""); };
+
 function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, onDelete }) {
   const { Modal, Button, StatusBadge } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const r = a.raw; const me = user.nome;
@@ -367,6 +389,7 @@ function AtividadeDetalheModal({ a, users, user, ausencias, onPatch, onClose, on
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
         <F label="Atividade" span><input style={inputBase} value={a.titulo || ""} onChange={(e) => onPatch(a.kind === "lan" ? { titulo: e.target.value } : { nome: e.target.value })} /></F>
         <F label="Responsável"><select style={inputBase} value={a.resp || ""} onChange={(e) => mudarResp(e.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, a.s, a.e)}</option>)}</select>{ausenteEm(ausencias, a.resp, a.s, a.e) && <div style={{ fontSize: 11, color: "var(--danger)", fontWeight: 700, marginTop: 4 }}>⚠ Responsável ausente neste período</div>}</F>
+        <div style={{ gridColumn: "1 / -1" }}><PessoasExtras value={r.envolvidos} principal={a.resp} users={users} onChange={(v) => onPatch({ envolvidos: v })} /></div>
         <F label="Status"><select style={inputBase} value={a.status} onChange={(e) => onPatch({ status: e.target.value })}>{STATUS_ATV.map((s) => <option key={s}>{s}</option>)}</select>{STATUS_COM_MOTIVO_ATV.includes(a.status) && r.motivoStatus && <div style={{ fontSize: 11.5, color: "var(--danger)", marginTop: 4 }}>Motivo: {r.motivoStatus}</div>}</F>
                 <F label="Início"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.pedido || "") : (r.s || "")} onChange={(e) => onPatch(a.kind === "lan" ? { pedido: e.target.value } : { s: e.target.value, e: !r.e || r.e < e.target.value ? e.target.value : r.e })} /></F>
         <F label="Fim"><input type="date" style={inputBase} value={a.kind === "lan" ? (r.prazo || "") : (r.e || "")} onChange={(e) => onPatch(a.kind === "lan" ? { prazo: e.target.value } : { e: e.target.value })} /></F>
@@ -461,4 +484,4 @@ function gerarExemplo() {
 }
 const CANAIS_VAZIO = { treinamentos: [] };
 
-window.PortalUI = { NATUREZAS, ehCiclica, novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, STATUS_INI, STATUS_COM_MOTIVO_ATV, STATUS_COM_MOTIVO_INI, ehInativa, pedirMotivo, setMotivoHost, MotivoModal, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };
+window.PortalUI = { PessoasExtras, nomesPessoas, NATUREZAS, ehCiclica, novoToken, TODAY, AREAS, CATEGORIAS, catLabel, NAT_LABEL, STATUS_ATV, URGENCIAS, URG_COLOR, STATUS_CHAMADO, TIPOS_ATENDIMENTO, TIPOS_MARCO, concluido, D, fmt, fmtY, fmtPeriodo, daysBetween, addDays, mondayOf, inRange, overlaps, uid, agora, nomeCurto, monthGrid, exportCSV, parseCSV, ETAPAS_PADRAO, gerarSenha, USERS0, LORENA, BRUNA, GABRIEL, JULIANA, SUBSTITUTO_FINAL, APROVADORES, APROVADOR1, APROVADOR2, GESTORA_ATENDIMENTO, aplicarPatch, aprovStatus, enviarAprovacao, votar, todasAtividades, respAtendimento, ausenciaAtiva, TIPOS_AUSENCIA, ausenteEm, rotuloResp, confirmaResp, nextChamadoId, nextIniId, FORMATOS, linkChamado, waLink, gerarNotificacoes, gerarExemplo, CANAIS_VAZIO, qtdDe, ehFase, QtdInput, STATUS_INI, STATUS_COM_MOTIVO_ATV, STATUS_COM_MOTIVO_INI, ehInativa, pedirMotivo, setMotivoHost, MotivoModal, Icon, Chip, NatChip, AprovChip, HistoricoLista, HistoricoModal, AprovacaoBloco, AtividadeDetalheModal, CategoriaPicker, F, inputBase, secTitle };

@@ -14,7 +14,7 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
   const escolherIni = (id) => { setIniId(id); const cs = ciclos.filter((c) => c.ini === id); setF((p) => ({ ...p, cicloId: cs.length ? cs[cs.length - 1].id : "__novo" })); };
   const salvar = () => {
     if (!ini || !f.nome || !f.cx) return; if (!confirmaResp(ausencias, f.resp, f.s, f.e)) return;
-    const base = { nome: f.nome, descricao: (f.descricao || "").trim(), resp: f.resp, s: f.s, e: f.e || f.s, cx: f.cx, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() };
+    const base = { nome: f.nome, descricao: (f.descricao || "").trim(), resp: f.resp, envolvidos: (f.envolvidos || []).filter((n) => n !== f.resp), s: f.s, e: f.e || f.s, cx: f.cx, vol: window.PortalUI.qtdDe(f), status: "Não iniciado", nova: f.resp !== user.nome, aceita: f.resp === user.nome, criadoPor: user.nome, criadoTs: Date.now() };
     if (!window.PortalUI.ehCiclica(nat)) setTarefas((t) => [...t, { id: uid("T"), ini: iniId, ...base }]);
     else if (f.cicloId && f.cicloId !== "__novo") setCiclos((cs) => cs.map((c) => c.id === f.cicloId ? { ...c, etapas: [...c.etapas, { id: uid("E"), ...base }] } : c));
     else setCiclos((cs) => [...cs, { id: uid("CI"), ini: iniId, ciclo: f.novoCiclo || f.s.slice(0, 7), etapas: [{ id: uid("E"), ...base }] }]);
@@ -50,6 +50,7 @@ function Lancar({ inis, ciclos, setTarefas, setCiclos, users, user, ausencias, o
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ flex: 1 }}><Field label="Responsável"><Select value={f.resp} onChange={(e) => set("resp", e.target.value)}>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, f.s, f.e)}</option>)}</Select></Field></div>
           </div>
+          <window.PortalUI.PessoasExtras value={f.envolvidos} principal={f.resp} users={users} onChange={(v) => set("envolvidos", v)} />
           {ausenteEm(ausencias, f.resp, f.s, f.e) && <div style={{ background: "var(--danger-bg)", color: "var(--danger)", borderRadius: 8, padding: "8px 11px", fontSize: 12.5, fontWeight: 600, marginBottom: 12 }}>⚠ {nomeCurto(f.resp)} estará ausente nessas datas. Escolha outra pessoa ou ajuste o período.</div>}
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ flex: 1 }}><Field label="Início"><Input type="date" value={f.s} onChange={(e) => set("s", e.target.value)} /></Field></div>

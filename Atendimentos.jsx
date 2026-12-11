@@ -111,6 +111,7 @@ function DesdobrarModal({ users, user, ausencias, onSave, onClose }) {
       <div style={{ display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}><Field label="Responsável"><Select value={f.resp} onChange={(e) => set("resp", e.target.value)}><option value="">Selecione...</option>{users.map((u) => <option key={u.id} value={u.nome}>{rotuloResp(u, ausencias, f.s, f.e)}</option>)}</Select></Field></div>
       </div>
+      <window.PortalUI.PessoasExtras value={f.envolvidos} principal={f.resp} users={users} onChange={(v) => set("envolvidos", v)} />
       {ausenteEm(ausencias, f.resp, f.s, f.e) && <div style={{ background: "var(--danger-bg)", color: "var(--danger)", borderRadius: 8, padding: "8px 11px", fontSize: 12.5, fontWeight: 600, marginBottom: 12 }}>⚠ {window.PortalUI.nomeCurto(f.resp)} estará ausente nessas datas. Escolha outra pessoa ou ajuste o período.</div>}
       <div style={{ display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}><Field label="Início"><Input type="date" value={f.s} onChange={(e) => set("s", e.target.value)} /></Field></div>
