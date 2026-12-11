@@ -3,14 +3,17 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
   const P = window.PortalUI;
   const { Icon, exportCSV, nomeCurto, TODAY } = P;
   const [q, setQ] = React.useState("");
+  const [fPessoa, setFPessoa] = React.useState("");
+  /* a pessoa aparece se for responsável, outro responsável ou tiver atividade na iniciativa */
+  const daPessoa = (i) => !fPessoa || i.resp === fPessoa || (i.envolvidos || []).includes(fPessoa) || ativs.some((a) => a.iniId === i.id && (a.pessoas || [a.resp]).includes(fPessoa));
   const [modal, setModal] = React.useState(null);
   const [mesExp, setMesExp] = React.useState(TODAY.slice(0, 7));
-  const filtered = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()));
+  const filtered = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()) && daPessoa(i));
   const save = (rec) => { setInis((prev) => { const old = prev.find((i) => i.id === rec.id); return old ? prev.map((i) => i.id === rec.id ? P.aplicarPatch(old, rec, user.nome) : i) : [...prev, { ...rec, criadoPor: user.nome, criadoTs: Date.now(), log: [] }]; }); setModal(null); };
   const del = (i) => { if (confirm(`Excluir a iniciativa "${i.nome}"?`)) setInis((prev) => prev.filter((x) => x.id !== i.id)); };
   const TABS = [["Todas", "Todas"], ["Projeto", "Projetos"], ["Programa", "Programas"], ["Processo", "Processos"], ["Demanda Avulsa", "Demandas avulsas"], ["Atendimento", "Atendimentos"]];
   const nextId = P.nextIniId(inis);
-  const chamadosF = (chamados || []).filter((c) => (c.assunto + " " + c.area + " " + c.solicitante + " " + c.id).toLowerCase().includes(q.toLowerCase()));
+  const chamadosF = (chamados || []).filter((c) => (c.assunto + " " + c.area + " " + c.solicitante + " " + c.id).toLowerCase().includes(q.toLowerCase()) && (!fPessoa || c.gestorResp === fPessoa || ativs.some((a) => a.chamadoOrigem === c.id && (a.pessoas || [a.resp]).includes(fPessoa))));
   const contagem = (id) => ativs.filter((a) => a.iniId === id).length;
 
   const exportar = () => {
@@ -34,6 +37,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
       </div>
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 220px" }}><Input placeholder="Buscar iniciativa" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div style={{ flex: "0 1 210px" }}><Select aria-label="Filtrar por pessoa" value={fPessoa} onChange={(e) => setFPessoa(e.target.value)}><option value="">Todas as pessoas</option>{(users || []).filter((u) => u.ativo !== false).map((u) => <option key={u.id || u.nome} value={u.nome}>{u.nome}</option>)}</Select></div>
         {TABS.map(([n, label]) => (
           <button key={n} onClick={() => setFNat(n)} style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${fNat === n ? "var(--blue-dark)" : "var(--line)"}`, background: fNat === n ? "var(--blue-dark)" : "#fff", color: fNat === n ? "#fff" : "var(--slate)", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-sans)" }}>{label}{n === "Atendimento" && (chamados || []).length ? ` (${chamados.length})` : ""}</button>
         ))}
@@ -75,7 +79,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
             <tbody>
               {filtered.map((i) => (
                 <tr key={i.id} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td style={{ padding: "11px 12px" }}><button onClick={() => onOpen(i.id)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, fontSize: 13, color: "var(--ink)", fontFamily: "var(--font-sans)", textAlign: "left" }}>{i.nome}</button><div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{contagem(i.id)} atividade(s){i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}</div></td>
+                  <td style={{ padding: "11px 12px" }}><button onClick={() => onOpen(i.id)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, fontSize: 13, color: "var(--ink)", fontFamily: "var(--font-sans)", textAlign: "left" }}>{i.nome}</button><div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{contagem(i.id)} atividade(s){i.resp ? <span title={[i.resp, ...(i.envolvidos || [])].join(", ")}> · {P.nomesPessoas(i.resp, i.envolvidos)}</span> : null}{i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}</div></td>
                   <td style={{ padding: "11px 12px" }}><NatureBadge nature={i.natureza} /></td>
                   <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--orange)", fontWeight: 600 }}><Icon name="building-2" size={13} /> Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
                   <td style={{ padding: "11px 12px" }}>{(() => { const xs = ativs.filter((a) => a.iniId === i.id); return <span style={{ display: "inline-flex", gap: 4 }}>{["P", "M", "G"].map((k) => <span key={k} title={P.catLabel(k)} style={{ fontSize: 11, fontWeight: 700, background: "var(--canvas)", color: "var(--blue-dark)", padding: "3px 8px", borderRadius: 20 }}>{k} {xs.filter((a) => a.cx === k).length}</span>)}</span>; })()}</td>
@@ -89,7 +93,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={7} style={{ padding: 26, textAlign: "center", color: "var(--muted)" }}>Nenhuma iniciativa cadastrada. Clique em "Nova iniciativa".</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={7} style={{ padding: 26, textAlign: "center", color: "var(--muted)" }}>{fPessoa || q ? "Nenhuma iniciativa encontrada com esses filtros." : 'Nenhuma iniciativa cadastrada. Clique em "Nova iniciativa".'}</td></tr>}
             </tbody>
           </table>
         </div>
