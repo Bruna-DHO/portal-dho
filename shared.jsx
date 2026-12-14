@@ -72,7 +72,7 @@ const USERS0 = [
 const gerarSenha = () => rnd(6);
 
 /* ===== Log de alterações ===== */
-const LOG_LABELS = { envolvidos: "Também participam", descricao: "Descrição", vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
+const LOG_LABELS = { prioridade: "Prioridade", envolvidos: "Também participam", descricao: "Descrição", vol: "Quantidade", resp: "Responsável", s: "Início", e: "Fim", status: "Status", cx: "Categoria", dependeDe: "Dependência", aceita: "Aceite", recusada: "Recusa", precisaAprovacao: "Precisa de aprovação", aprovacao: "Aprovação", prazo: "Prazo", gestorResp: "Responsável pelo atendimento", urgencia: "Urgência", formato: "Formato", nome: "Nome", pct: "% concluído", natureza: "Natureza", objetivo: "Objetivo", area: "Área" };
 const fmtVal = (v) => { if (v === true) return "Sim"; if (v === false) return "Não"; if (v == null || v === "") return "—"; if (typeof v === "object") return v.status || "—"; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtY(v); return String(v); };
 function aplicarPatch(obj, patch, por) {
   const log = [...(obj.log || [])];
