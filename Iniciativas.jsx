@@ -1,9 +1,22 @@
-function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat, chamados, podeAtender, onAbrirChamado }) {
+function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat, chamados, podeAtender, onAbrirChamado, leitura }) {
   const { Card, Button, NatureBadge, StatusBadge, Input, Select } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const P = window.PortalUI;
   const { Icon, exportCSV, nomeCurto, TODAY } = P;
   const [q, setQ] = React.useState("");
   const [fPessoa, setFPessoa] = React.useState("");
+  const [kanban, setKanban] = React.useState(() => { try { return localStorage.getItem("portaldho-ini-visao") === "kanban"; } catch (e) { return false; } });
+  const alternaVisao = () => setKanban((k) => { try { localStorage.setItem("portaldho-ini-visao", k ? "lista" : "kanban"); } catch (e) {} return !k; });
+  /* muda a situação ao arrastar no Kanban (Paralisado pede o motivo) */
+  const mover = async (i, status) => {
+    if (leitura || !i || i.status === status) return;
+    let patch = { status };
+    if ((P.STATUS_COM_MOTIVO_INI || []).includes(status)) {
+      const motivo = await P.pedirMotivo({ status, nome: i.nome });
+      if (!motivo) return;
+      patch.motivoStatus = motivo;
+    }
+    setInis((prev) => prev.map((x) => (x.id === i.id ? P.aplicarPatch(x, patch, user.nome) : x)));
+  };
   /* a pessoa aparece se for responsável, outro responsável ou tiver atividade na iniciativa */
   const daPessoa = (i) => !fPessoa || i.resp === fPessoa || (i.envolvidos || []).includes(fPessoa) || ativs.some((a) => a.iniId === i.id && (a.pessoas || [a.resp]).includes(fPessoa));
   const [modal, setModal] = React.useState(null);
@@ -33,6 +46,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
           <input type="month" value={mesExp} onChange={(e) => setMesExp(e.target.value)} style={{ padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13, fontFamily: "var(--font-sans)" }} title="Mês da exportação" />
           <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
           <Button variant="primary" icon={<Icon name="plus-circle" size={16} />} onClick={() => setModal("new")}>Nova iniciativa</Button>
+          <Button variant="ghost" icon={<Icon name={kanban ? "list" : "kanban"} size={15} />} onClick={alternaVisao} aria-pressed={kanban}>{kanban ? "Visão em lista" : "Visão Kanban"}</Button>
         </div>
       </div>
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
@@ -69,6 +83,8 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
             </table>
           </div>
         </Card>
+      ) : kanban ? (
+        <IniKanban inis={filtered} ativs={ativs} onOpen={onOpen} mover={mover} leitura={leitura} />
       ) : (
       <Card>
         <div style={{ overflowX: "auto" }}>
@@ -100,6 +116,72 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
       </Card>
       )}
       {modal && <IniciativaModal initial={modal === "new" ? null : modal} nextId={nextId} users={users} user={user} onSave={save} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+/* ---------- Visão Kanban: uma coluna por situação; arrastar o cartão muda a situação ---------- */
+const KAN_COR = { "Em estruturação": "#64748b", "Em andamento": "#f08a1c", "Paralisado": "#c4320a", "Concluído": "#12805c" };
+function IniKanban({ inis, ativs, onOpen, mover, leitura }) {
+  const P = window.PortalUI;
+  const { NatureBadge } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
+  const [sobre, setSobre] = React.useState(null);
+  const arrastando = React.useRef(null);
+  /* no celular/tablet não dá para arrastar: mostra "Mover para…" em cada cartão */
+  const toque = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  const colunas = [...P.STATUS_INI];
+  const outras = inis.filter((i) => !colunas.includes(i.status));
+  if (outras.length) colunas.push("Outras");
+  const daColuna = (c) => (c === "Outras" ? outras : inis.filter((i) => i.status === c));
+  const iniciais = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas.length}, minmax(250px, 1fr))`, gap: 12, overflowX: "auto", paddingBottom: 6, alignItems: "start" }}>
+      {colunas.map((c) => {
+        const itens = daColuna(c); const cor = KAN_COR[c] || "#98a2b3";
+        return (
+          <div key={c} onDragOver={(e) => { if (!leitura && c !== "Outras") { e.preventDefault(); setSobre(c); } }} onDragLeave={() => setSobre((s) => (s === c ? null : s))}
+            onDrop={(e) => { e.preventDefault(); setSobre(null); const id = arrastando.current; arrastando.current = null; if (c !== "Outras") mover(inis.find((i) => i.id === id), c); }}
+            style={{ background: sobre === c ? "#eef4fb" : "#f2f4f7", border: "1px dashed " + (sobre === c ? "#1f5fa8" : "transparent"), borderRadius: 14, padding: 10, minHeight: 160, transition: "background .15s" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 4px 10px" }}>
+              <span style={{ width: 10, height: 10, borderRadius: "50%", background: cor }} />
+              <span style={{ fontWeight: 800, fontSize: 13.5, color: "var(--ink)" }}>{c}</span>
+              <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "var(--slate)", background: "#fff", borderRadius: 10, padding: "1px 9px" }}>{itens.length}</span>
+            </div>
+            <div style={{ display: "grid", gap: 8 }}>
+              {itens.map((i) => {
+                const xs = ativs.filter((a) => a.iniId === i.id);
+                const feitas = xs.filter((a) => P.concluido(a.status)).length;
+                const atras = xs.filter((a) => a.atrasada).length;
+                const pct = xs.length ? Math.round((feitas / xs.length) * 100) : 0;
+                const pessoas = [i.resp, ...(i.envolvidos || []).filter((n) => n !== i.resp)].filter(Boolean);
+                return (
+                  <div key={i.id} draggable={!leitura} onDragStart={(e) => { arrastando.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
+                    onClick={() => onOpen(i.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onOpen(i.id); }}
+                    style={{ background: "#fff", border: "1px solid var(--line)", borderLeft: "3px solid " + cor, borderRadius: 10, padding: "10px 12px", cursor: leitura ? "pointer" : "grab", boxShadow: "0 1px 2px rgba(16,24,40,.05)" }}>
+                    <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.3, marginBottom: 6 }}>{i.nome}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                      <NatureBadge nature={i.natureza} />
+                      {i.origem === "Outra área" && i.area && <span style={{ fontSize: 11, color: "var(--orange)", fontWeight: 600 }}>Apoio · {i.area}</span>}
+                    </div>
+                    {i.status === "Paralisado" && i.motivoStatus && <div style={{ fontSize: 11.5, color: "#b42318", background: "#fef3f2", borderRadius: 6, padding: "4px 7px", marginBottom: 8 }}>Motivo: {i.motivoStatus}</div>}
+                    <div style={{ height: 5, background: "#eef1f5", borderRadius: 3, marginBottom: 6 }}><div style={{ height: 5, width: pct + "%", background: cor, borderRadius: 3 }} /></div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--slate)" }}>
+                      <span>{feitas}/{xs.length} atividade(s) · {pct}%</span>
+                      {atras > 0 && <span style={{ color: "#c4320a", fontWeight: 700 }}>⚠ {atras} atrasada(s)</span>}
+                      <span style={{ marginLeft: "auto", display: "flex" }} title={pessoas.join(", ")}>
+                        {pessoas.slice(0, 3).map((n, k) => <span key={n} style={{ width: 24, height: 24, borderRadius: "50%", background: "#1f5fa8", color: "#fff", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", marginLeft: k ? -6 : 0, boxShadow: "0 0 0 2px #fff" }}>{iniciais(n)}</span>)}
+                        {pessoas.length > 3 && <span style={{ fontSize: 11, marginLeft: 4 }}>+{pessoas.length - 3}</span>}
+                      </span>
+                    </div>
+                    {!leitura && (toque || c === "Outras") && <select aria-label={"Mover " + i.nome} value="" onClick={(e) => e.stopPropagation()} onChange={(e) => mover(i, e.target.value)} style={{ marginTop: 8, width: "100%", fontSize: 12, padding: 4, border: "1px solid var(--line)", borderRadius: 6 }}><option value="">Mover para…</option>{P.STATUS_INI.map((s) => <option key={s}>{s}</option>)}</select>}
+                  </div>
+                );
+              })}
+              {!itens.length && <div style={{ fontSize: 12, color: "var(--muted)", textAlign: "center", padding: "18px 6px" }}>{leitura ? "Nenhuma iniciativa." : "Arraste uma iniciativa para cá."}</div>}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
