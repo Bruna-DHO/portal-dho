@@ -83,11 +83,13 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
   const [mesRef, setMesRef] = React.useState(TODAY.slice(0, 8) + "01");
   const [viewMode, setViewMode] = React.useState("lista");
   const [fResp, setFResp] = React.useState("");
+  const [fSitIni, setFSitIni] = React.useState("");
+  const sitIni = (a) => { const i = a.iniId && iniById ? iniById(a.iniId) : null; return i && i.id ? i.status || "" : ""; };
   const [novaModal, setNovaModal] = React.useState(false);
   const [marcoModal, setMarcoModal] = React.useState(null);
 
   const minhasNovas = ativs.filter((a) => a.resp === me && a.pendenteAceite);
-  const ativsF = ativs.filter((a) => !fResp || a.resp === fResp || (a.envolvidos || []).includes(fResp));
+  const ativsF = ativs.filter((a) => (!fResp || a.resp === fResp || (a.envolvidos || []).includes(fResp)) && (!fSitIni || sitIni(a) === fSitIni));
   const seg = mondayOf(TODAY);
   let start, end, titulo;
   if (period === "hoje") { start = end = TODAY; titulo = "Hoje · " + fmtY(TODAY); }
@@ -165,6 +167,10 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
       <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
         {[["hoje", "Hoje"], ["semana", "Esta semana"], ["proxima", "Próxima semana"], ["mes", "Mês"], ["timeline", "Timeline"]].map(([k, l]) => pill(period === k, () => setPeriod(k), l, k))}
         <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Select aria-label="Situação da iniciativa" value={fSitIni} onChange={(e) => setFSitIni(e.target.value)} style={{ width: 230 }}>
+            <option value="">Todas as situações de iniciativa</option>
+            {window.PortalUI.STATUS_INI.map((st) => <option key={st} value={st}>Iniciativa: {st}</option>)}
+          </Select>
           <Select value={fResp} onChange={(e) => setFResp(e.target.value)} style={{ width: 200 }}>
             <option value="">Toda a equipe</option>
             <option value={me}>Somente as minhas</option>
@@ -180,7 +186,7 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
 
       {period !== "timeline" && <div style={{ display: "flex", alignItems: "center", marginBottom: 10 }}><div style={{ fontWeight: 800, fontSize: 14.5, textTransform: "capitalize" }}>{titulo}</div><div style={{ marginLeft: "auto", fontSize: 12.5, color: "var(--slate)" }}>{acts.length} atividade(s){marcosP.length ? ` · ${marcosP.length} marco(s)` : ""}{ausP.length ? ` · ${ausP.length} ausência(s)` : ""}</div></div>}
 
-      {period === "timeline" ? <AtividadesTimeline inis={inis} ativs={ativsF} /> : (
+      {period === "timeline" ? <AtividadesTimeline inis={fSitIni ? inis.filter((i) => i.status === fSitIni) : inis} ativs={ativsF} /> : (
         <>
           {acts.length === 0 && marcosP.length === 0 && ausP.length === 0 && <Card style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Nenhuma atividade neste período.</Card>}
           {viewMode === "lista" && (acts.length > 0 || marcosP.length > 0 || ausP.length > 0) && <Card style={{ overflow: "hidden" }}>{ausP.map((a) => <AusRow key={a.id} a={a} />)}{marcosP.map((m) => <MarcoRow key={m.id} m={m} />)}{acts.map((a) => <Row key={a.key} a={a} />)}</Card>}
