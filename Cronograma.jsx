@@ -197,6 +197,15 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
 
   if (isCiclo) {
     const ciclosIni = ciclos.filter((c) => c.ini === selIni);
+    /* atividades que ficaram no cronograma (a iniciativa era Projeto/Demanda Avulsa e virou Programa/Processo) */
+    const soltas = (tarefas || []).filter((t) => t.ini === selIni);
+    const levarParaCiclo = () => {
+      const ini0 = soltas.reduce((m, t) => (t.s && t.s < m ? t.s : m), soltas[0].s || TODAY);
+      const ids = new Set(soltas.map((t) => t.id));
+      const etapas = soltas.map(({ id, ini, ...t }) => ({ ...t, id: uid("E") }));
+      setCiclos((prev) => [...prev, { id: uid("CI"), ini: selIni, ciclo: ini0.slice(0, 7), etapas }]);
+      setTarefas((prev) => prev.filter((t) => !ids.has(t.id)));
+    };
     const ultimo = ciclosIni[ciclosIni.length - 1];
     const exportar = () => { const rows = []; ciclosIni.forEach((c) => ativs.filter((a) => a.cicloId === c.id).forEach((a) => rows.push([c.ciclo, a.titulo, a.vol, a.resp, P.catLabel(a.cx), fmtY(a.s), fmtY(a.e), a.statusView]))); exportCSV(`ciclos-${item.nome}.csv`, ["Ciclo", "Atividade", "Quantidade", "Responsável", "Categoria", "Início", "Fim", "Status"], rows); };
     return (
@@ -208,7 +217,13 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, fontFamily: "var(--font-sans)", flexWrap: "wrap" }}>
           <div style={{ fontWeight: 800, fontSize: 17 }}>{item.nome}</div><NatureBadge nature={item.natureza} /><StatusBadge status={item.status} />{["Paralisado", "Encerrado", "Concluído"].includes(item.status) && item.motivoStatus && <span style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>Motivo: {item.motivoStatus}</span>}<span style={{ fontSize: 12.5, color: "var(--slate)" }}>{ciclosIni.length} ciclo(s)</span>
         </div>
-        {ciclosIni.length === 0 && <Card style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Nenhum ciclo cadastrado ainda. Clique em "Novo ciclo".</Card>}
+        {soltas.length > 0 && (
+          <Card style={{ padding: "12px 16px", marginBottom: 14, background: "#fff7e6", border: "1px solid #f5c26b", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontFamily: "var(--font-sans)" }}>
+            <span style={{ flex: 1, fontSize: 13 }}><b>{soltas.length} atividade(s)</b> desta iniciativa estão no formato de cronograma (de quando ela era Projeto ou Demanda Avulsa) e por isso não aparecem nos ciclos.</span>
+            <Button variant="primary" icon={<Icon name="arrow-down-to-line" size={15} />} onClick={levarParaCiclo}>Trazer para um ciclo</Button>
+          </Card>
+        )}
+        {ciclosIni.length === 0 && !soltas.length && <Card style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Nenhum ciclo cadastrado ainda. Clique em "Novo ciclo".</Card>}
         {ciclosIni.slice().reverse().map((c) => <CicloCard key={c.id} ciclo={c} ativsCiclo={ativs.filter((a) => a.cicloId === c.id)} users={users} user={user} ausencias={ausencias} patchAtiv={patchAtiv} abrirAtiv={abrirAtiv} setCiclos={setCiclos} onDuplicar={(base) => setNovoCiclo({ base })} />)}
         {novoCiclo && <NovoCicloModal iniciativa={item} base={novoCiclo.base} users={users} user={user} ausencias={ausencias} onSave={(c) => { setCiclos((prev) => [...prev, c]); setNovoCiclo(null); }} onClose={() => setNovoCiclo(null)} />}
       </div>
