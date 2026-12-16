@@ -22,7 +22,25 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
   const daPessoa = (i) => !fPessoa || i.resp === fPessoa || (i.envolvidos || []).includes(fPessoa) || ativs.some((a) => a.iniId === i.id && (a.pessoas || [a.resp]).includes(fPessoa));
   const [modal, setModal] = React.useState(null);
   const [mesExp, setMesExp] = React.useState(TODAY.slice(0, 7));
-  const filtered = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()) && daPessoa(i) && (!fPri || priDe(i) === fPri));
+  /* ordem manual (arrastar); sem ordem definida, vale a prioridade */
+  const ordenar = (lista) => lista.slice().sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || priOrdem(a) - priOrdem(b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+  const reordenar = (idOrig, idDest) => {
+    if (leitura || !idOrig || idOrig === idDest) return;
+    setInis((prev) => {
+      const lista = ordenar(prev); const a = lista.find((x) => x.id === idOrig); if (!a) return prev;
+      const sem = lista.filter((x) => x.id !== idOrig);
+      const k = idDest ? sem.findIndex((x) => x.id === idDest) : -1;
+      sem.splice(k < 0 ? sem.length : k, 0, a);
+      const pos = Object.fromEntries(sem.map((x, n) => [x.id, n + 1]));
+      return prev.map((x) => (x.ordem === pos[x.id] ? x : { ...x, ordem: pos[x.id] }));
+    });
+  };
+  const temOrdem = inis.some((i) => i.ordem != null);
+  const limparOrdem = () => { if (confirm("Voltar à ordem automática (urgentes no topo)?")) setInis((prev) => prev.map((x) => { if (x.ordem == null) return x; const { ordem, ...resto } = x; return resto; })); };
+  const arrasteLista = React.useRef(null);
+  const [sobreLinha, setSobreLinha] = React.useState(null);
+  const filtered0 = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()) && daPessoa(i) && (!fPri || priDe(i) === fPri));
+  const filtered = ordenar(filtered0);
   const save = (rec) => { setInis((prev) => { const old = prev.find((i) => i.id === rec.id); return old ? prev.map((i) => i.id === rec.id ? P.aplicarPatch(old, rec, user.nome) : i) : [...prev, { ...rec, criadoPor: user.nome, criadoTs: Date.now(), log: [] }]; }); setModal(null); };
   const del = (i) => { if (confirm(`Excluir a iniciativa "${i.nome}"?`)) setInis((prev) => prev.filter((x) => x.id !== i.id)); };
   const TABS = [["Todas", "Todas"], ["Projeto", "Projetos"], ["Programa", "Programas"], ["Processo", "Processos"], ["Demanda Avulsa", "Demandas avulsas"], ["Atendimento", "Atendimentos"]];
@@ -48,6 +66,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
           <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
           <Button variant="primary" icon={<Icon name="plus-circle" size={16} />} onClick={() => setModal("new")}>Nova iniciativa</Button>
           <Button variant="ghost" icon={<Icon name={kanban ? "list" : "kanban"} size={15} />} onClick={alternaVisao} aria-pressed={kanban}>{kanban ? "Visão em lista" : "Visão Kanban"}</Button>
+          {!leitura && temOrdem && <button type="button" onClick={limparOrdem} title="Desfaz a ordem arrastada e volta a ordenar por prioridade" style={{ background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Ordem automática</button>}
         </div>
       </div>
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
@@ -86,17 +105,21 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
           </div>
         </Card>
       ) : kanban ? (
-        <IniKanban inis={filtered} ativs={ativs} onOpen={onOpen} mover={mover} leitura={leitura} />
+        <IniKanban inis={filtered} ativs={ativs} onOpen={onOpen} mover={mover} leitura={leitura} reordenar={reordenar} onEdit={(i) => setModal(i)} onDel={del} />
       ) : (
       <Card>
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, fontFamily: "var(--font-sans)" }}>
             <thead><tr style={{ background: "var(--canvas)", textAlign: "left", color: "var(--slate)" }}>
-              {["Iniciativa", "Natureza", "Origem", "Atividades P · M · G", "Status", ""].map((h) => <th key={h} style={{ padding: "11px 12px", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".3px" }}>{h}</th>)}
+              {["", "Iniciativa", "Natureza", "Origem", "Atividades P · M · G", "Status", ""].map((h, k) => <th key={k} style={{ padding: "11px 12px", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".3px" }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {filtered.map((i) => (
-                <tr key={i.id} style={{ borderTop: "1px solid var(--line)" }}>
+                <tr key={i.id} draggable={!leitura} onDragStart={(e) => { arrasteLista.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
+                  onDragOver={(e) => { if (!leitura && arrasteLista.current) { e.preventDefault(); setSobreLinha(i.id); } }} onDragLeave={() => setSobreLinha((x) => (x === i.id ? null : x))}
+                  onDrop={(e) => { e.preventDefault(); setSobreLinha(null); const id = arrasteLista.current; arrasteLista.current = null; reordenar(id, i.id); }}
+                  style={{ borderTop: sobreLinha === i.id ? "2px solid #1f5fa8" : "1px solid var(--line)" }}>
+                  <td style={{ padding: "11px 0 11px 8px", width: 18, color: "var(--muted)", cursor: leitura ? "default" : "grab" }} title={leitura ? "" : "Arraste para mudar a ordem"}>{!leitura && <Icon name="grip-vertical" size={15} />}</td>
                   <td style={{ padding: "11px 12px" }}><button onClick={() => onOpen(i.id)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, fontSize: 13, color: "var(--ink)", fontFamily: "var(--font-sans)", textAlign: "left" }}>{i.nome}</button><div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{contagem(i.id)} atividade(s){i.resp ? <span title={[i.resp, ...(i.envolvidos || [])].join(", ")}> · {P.nomesPessoas(i.resp, i.envolvidos)}</span> : null}{i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}</div></td>
                   <td style={{ padding: "11px 12px" }}><div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}><NatureBadge nature={i.natureza} /><PrioridadeTag ini={i} /></div></td>
                   <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--orange)", fontWeight: 600 }}><Icon name="building-2" size={13} /> Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
@@ -111,7 +134,7 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={7} style={{ padding: 26, textAlign: "center", color: "var(--muted)" }}>{fPessoa || q ? "Nenhuma iniciativa encontrada com esses filtros." : 'Nenhuma iniciativa cadastrada. Clique em "Nova iniciativa".'}</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={8} style={{ padding: 26, textAlign: "center", color: "var(--muted)" }}>{fPessoa || q ? "Nenhuma iniciativa encontrada com esses filtros." : 'Nenhuma iniciativa cadastrada. Clique em "Nova iniciativa".'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -134,7 +157,9 @@ function PrioridadeTag({ ini }) {
 
 /* ---------- Visão Kanban: uma coluna por situação; arrastar o cartão muda a situação ---------- */
 const KAN_COR = { "Em estruturação": "#64748b", "Em andamento": "#f08a1c", "Paralisado": "#c4320a", "Concluído": "#12805c" };
-function IniKanban({ inis, ativs, onOpen, mover, leitura }) {
+function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onDel }) {
+  const { Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
+  const [sobreCard, setSobreCard] = React.useState(null);
   const P = window.PortalUI;
   const { NatureBadge } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const [sobre, setSobre] = React.useState(null);
@@ -144,7 +169,7 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura }) {
   const colunas = [...P.STATUS_INI];
   const outras = inis.filter((i) => !colunas.includes(i.status));
   if (outras.length) colunas.push("Outras");
-  const daColuna = (c) => (c === "Outras" ? outras : inis.filter((i) => i.status === c)).slice().sort((a, b) => priOrdem(a) - priOrdem(b));
+  const daColuna = (c) => (c === "Outras" ? outras : inis.filter((i) => i.status === c)); /* a lista já vem na ordem (manual ou por prioridade) */
   const iniciais = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas.length}, minmax(250px, 1fr))`, gap: 12, overflowX: "auto", paddingBottom: 6, alignItems: "start" }}>
@@ -152,7 +177,7 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura }) {
         const itens = daColuna(c); const cor = KAN_COR[c] || "#98a2b3";
         return (
           <div key={c} onDragOver={(e) => { if (!leitura && c !== "Outras") { e.preventDefault(); setSobre(c); } }} onDragLeave={() => setSobre((s) => (s === c ? null : s))}
-            onDrop={(e) => { e.preventDefault(); setSobre(null); const id = arrastando.current; arrastando.current = null; if (c !== "Outras") mover(inis.find((i) => i.id === id), c); }}
+            onDrop={(e) => { e.preventDefault(); setSobre(null); const id = arrastando.current; arrastando.current = null; if (c !== "Outras") { const ini = inis.find((i) => i.id === id); if (ini && ini.status !== c) mover(ini, c); else reordenar(id, null); } }}
             style={{ background: sobre === c ? "#eef4fb" : "#f2f4f7", border: "1px dashed " + (sobre === c ? "#1f5fa8" : "transparent"), borderRadius: 14, padding: 10, minHeight: 160, transition: "background .15s" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 4px 10px" }}>
               <span style={{ width: 10, height: 10, borderRadius: "50%", background: cor }} />
@@ -168,9 +193,18 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura }) {
                 const pessoas = [i.resp, ...(i.envolvidos || []).filter((n) => n !== i.resp)].filter(Boolean);
                 return (
                   <div key={i.id} draggable={!leitura} onDragStart={(e) => { arrastando.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
+                    onDragOver={(e) => { if (!leitura && arrastando.current && arrastando.current !== i.id) { e.preventDefault(); e.stopPropagation(); setSobreCard(i.id); setSobre(c); } }}
+                    onDragLeave={() => setSobreCard((x) => (x === i.id ? null : x))}
+                    onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setSobre(null); setSobreCard(null); const id = arrastando.current; arrastando.current = null; const ini = inis.find((x) => x.id === id); if (!ini) return; reordenar(id, i.id); if (c !== "Outras" && ini.status !== c) mover(ini, c); }}
                     onClick={() => onOpen(i.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onOpen(i.id); }}
-                    style={{ background: "#fff", border: "1px solid " + (priDe(i) === "Urgente" ? "#f97066" : "var(--line)"), borderLeft: "3px solid " + cor, borderRadius: 10, padding: "10px 12px", cursor: leitura ? "pointer" : "grab", boxShadow: "0 1px 2px rgba(16,24,40,.05)" }}>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.3, marginBottom: 6 }}>{i.nome}</div>
+                    style={{ background: "#fff", border: "1px solid " + (priDe(i) === "Urgente" ? "#f97066" : "var(--line)"), borderLeft: "3px solid " + cor, borderTop: sobreCard === i.id ? "3px solid #1f5fa8" : undefined, borderRadius: 10, padding: "10px 12px", cursor: leitura ? "pointer" : "grab", boxShadow: "0 1px 2px rgba(16,24,40,.05)" }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 4, marginBottom: 6 }}>
+                      <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.3, flex: 1 }}>{i.nome}</div>
+                      {!leitura && <span style={{ display: "flex", gap: 2, flex: "none", marginTop: -4, marginRight: -6 }} onClick={(e) => e.stopPropagation()}>
+                        <Button variant="icon" title="Editar" aria-label={"Editar " + i.nome} onClick={() => onEdit(i)}><P.Icon name="pencil" size={14} /></Button>
+                        <Button variant="icon" title="Excluir" aria-label={"Excluir " + i.nome} onClick={() => onDel(i)}><P.Icon name="trash-2" size={14} color="var(--danger)" /></Button>
+                      </span>}
+                    </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                       <NatureBadge nature={i.natureza} />
                       <PrioridadeTag ini={i} />

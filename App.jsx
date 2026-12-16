@@ -167,6 +167,17 @@ function App() {
     if (Object.keys(upd).length) setChamados((p) => p.map((c) => (upd[c.id] ? { ...c, acompanhamento: upd[c.id] } : c)));
   }, [ativs]);
 
+  /* Demanda Avulsa: quando todas as atividades estão concluídas, a iniciativa passa sozinha para Concluído */
+  React.useEffect(() => {
+    if (!user || user.perfil === "Visualizador" || !dadosProntos) return;
+    const ids = new Set(inis.filter((i) => {
+      if (i.natureza !== "Demanda Avulsa" || i.status === "Concluído") return false;
+      const xs = ativs.filter((a) => a.iniId === i.id && a.status !== "Cancelado");
+      return xs.length > 0 && xs.every((a) => P.concluido(a.status));
+    }).map((i) => i.id));
+    if (!ids.size) return;
+    setInis((prev) => prev.map((i) => (ids.has(i.id) ? P.aplicarPatch(i, { status: "Concluído", motivoStatus: "Concluída automaticamente: todas as atividades foram concluídas." }, "Portal (automático)") : i)));
+  }, [ativs, inis, user, dadosProntos]);
   if (!user) return <window.Login onLogin={setUser} />;
 
   const isGestao = user.perfil === "Gestor" || user.perfil === "Administrador";
