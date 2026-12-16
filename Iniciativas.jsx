@@ -39,6 +39,9 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
   const limparOrdem = () => { if (confirm("Voltar à ordem automática (urgentes no topo)?")) setInis((prev) => prev.map((x) => { if (x.ordem == null) return x; const { ordem, ...resto } = x; return resto; })); };
   const arrasteLista = React.useRef(null);
   const [sobreLinha, setSobreLinha] = React.useState(null);
+  const baseFiltro = (i) => i.nome.toLowerCase().includes(q.toLowerCase()) && daPessoa(i) && (!fPri || priDe(i) === fPri);
+  const contaNat = (n) => inis.filter((i) => baseFiltro(i) && (n === "Todas" || i.natureza === n)).length;
+  const setVisao = (k) => { setKanban(k); try { localStorage.setItem("portaldho-ini-visao", k ? "kanban" : "lista"); } catch (e) {} };
   const filtered0 = inis.filter((i) => (fNat === "Todas" || i.natureza === fNat) && i.nome.toLowerCase().includes(q.toLowerCase()) && daPessoa(i) && (!fPri || priDe(i) === fPri));
   const filtered = ordenar(filtered0);
   const save = (rec) => { setInis((prev) => { const old = prev.find((i) => i.id === rec.id); return old ? prev.map((i) => i.id === rec.id ? P.aplicarPatch(old, rec, user.nome) : i) : [...prev, { ...rec, criadoPor: user.nome, criadoTs: Date.now(), log: [] }]; }); setModal(null); };
@@ -54,28 +57,32 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
       filtered.map((i) => { const no = ativs.filter((a) => a.iniId === i.id && P.overlaps(a.s, a.e, ini, fim)); return [i.id, i.nome, P.NAT_LABEL[i.natureza], i.origem, i.area || "", i.status, priDe(i), no.length, no.filter((a) => a.cx === "P").length, no.filter((a) => a.cx === "M").length, no.filter((a) => a.cx === "G").length, no.filter((a) => P.concluido(a.status)).length, no.filter((a) => a.atrasada).length]; }));
   };
 
+  const segBtn = (on) => ({ padding: "6px 12px", borderRadius: 8, border: "none", background: on ? "#fff" : "transparent", boxShadow: on ? "0 1px 2px rgba(16,24,40,.12)" : "none", color: on ? "var(--ink)" : "var(--slate)", fontSize: 12.5, fontWeight: on ? 700 : 600, cursor: "pointer", fontFamily: "var(--font-sans)", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" });
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
-        <div style={{ marginBottom: 20 }}>
-          <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Iniciativas</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Projetos têm início, meio e fim. Programas e processos se repetem em ciclos. Atendimentos são os chamados de outras áreas — e podem virar qualquer um dos três.</div>
-        </div>
-        <div style={{ marginBottom: 20, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <input type="month" value={mesExp} onChange={(e) => setMesExp(e.target.value)} style={{ padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13, fontFamily: "var(--font-sans)" }} title="Mês da exportação" />
-          <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
-          <Button variant="primary" icon={<Icon name="plus-circle" size={16} />} onClick={() => setModal("new")}>Nova iniciativa</Button>
-          <Button variant="ghost" icon={<Icon name={kanban ? "list" : "kanban"} size={15} />} onClick={alternaVisao} aria-pressed={kanban}>{kanban ? "Visão em lista" : "Visão Kanban"}</Button>
-          {!leitura && temOrdem && <button type="button" onClick={limparOrdem} title="Desfaz a ordem arrastada e volta a ordenar por prioridade" style={{ background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Ordem automática</button>}
-        </div>
+      <style>{`.ini-acoes{opacity:0;transition:opacity .15s}.ini-item:hover .ini-acoes,.ini-item:focus-within .ini-acoes{opacity:1}@media (pointer:coarse){.ini-acoes{opacity:1}}`}</style>
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Iniciativas</h1>
+        <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Projetos, programas, processos e demandas avulsas do DHO.</div>
       </div>
-      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
-        <div style={{ flex: "1 1 220px" }}><Input placeholder="Buscar iniciativa" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div style={{ flex: "0 1 210px" }}><Select aria-label="Filtrar por pessoa" value={fPessoa} onChange={(e) => setFPessoa(e.target.value)}><option value="">Todas as pessoas</option>{(users || []).filter((u) => u.ativo !== false).map((u) => <option key={u.id || u.nome} value={u.nome}>{u.nome}</option>)}</Select></div>
-        <div style={{ flex: "0 1 190px" }}><Select aria-label="Filtrar por prioridade" value={fPri} onChange={(e) => setFPri(e.target.value)}><option value="">Todas as prioridades</option>{["Urgente", "Importante", "Em dia"].map((p) => <option key={p}>{p}</option>)}</Select></div>
-        {TABS.map(([n, label]) => (
-          <button key={n} onClick={() => setFNat(n)} style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${fNat === n ? "var(--blue-dark)" : "var(--line)"}`, background: fNat === n ? "var(--blue-dark)" : "#fff", color: fNat === n ? "#fff" : "var(--slate)", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-sans)" }}>{label}{n === "Atendimento" && (chamados || []).length ? ` (${chamados.length})` : ""}</button>
-        ))}
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+        <Button variant="primary" icon={<Icon name="plus-circle" size={16} />} onClick={() => setModal("new")}>Nova iniciativa</Button>
+        <span role="tablist" aria-label="Visão" style={{ display: "inline-flex", background: "#eef1f5", borderRadius: 10, padding: 3, gap: 2 }}>
+          <button type="button" role="tab" aria-selected={!kanban} onClick={() => setVisao(false)} style={segBtn(!kanban)}><Icon name="list" size={14} /> Lista</button>
+          <button type="button" role="tab" aria-selected={kanban} onClick={() => setVisao(true)} style={segBtn(kanban)}><Icon name="kanban" size={14} /> Kanban</button>
+        </span>
+        {!leitura && temOrdem && <button type="button" onClick={limparOrdem} title="Desfaz a ordem arrastada e volta a ordenar por prioridade" style={{ background: "none", border: "none", color: "var(--blue-light)", fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "var(--font-sans)" }}>Ordem automática</button>}
+        <span style={{ flex: 1 }} />
+        <div style={{ width: 210 }}><Input placeholder="Buscar iniciativa" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div style={{ width: 180 }}><Select aria-label="Filtrar por pessoa" value={fPessoa} onChange={(e) => setFPessoa(e.target.value)}><option value="">Todas as pessoas</option>{(users || []).filter((u) => u.ativo !== false).map((u) => <option key={u.id || u.nome} value={u.nome}>{u.nome}</option>)}</Select></div>
+        <div style={{ width: 170 }}><Select aria-label="Filtrar por prioridade" value={fPri} onChange={(e) => setFPri(e.target.value)}><option value="">Todas as prioridades</option>{["Urgente", "Importante", "Em dia"].map((p) => <option key={p}>{p}</option>)}</Select></div>
+        <input type="month" value={mesExp} onChange={(e) => setMesExp(e.target.value)} style={{ padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13, fontFamily: "var(--font-sans)" }} title="Mês da exportação para Excel" />
+        <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Excel</Button>
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <span role="tablist" aria-label="Natureza" style={{ display: "inline-flex", background: "#eef1f5", borderRadius: 10, padding: 3, gap: 2, flexWrap: "wrap" }}>
+          {TABS.map(([n, label]) => <button key={n} type="button" role="tab" aria-selected={fNat === n} onClick={() => setFNat(n)} style={segBtn(fNat === n)}>{label} <span style={{ color: "var(--muted)", fontWeight: 600 }}>{n === "Atendimento" ? chamadosF.length : contaNat(n)}</span></button>)}
+        </span>
       </div>
       {fNat === "Atendimento" ? (
         <Card>
@@ -105,31 +112,40 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
           </div>
         </Card>
       ) : kanban ? (
-        <IniKanban inis={filtered} ativs={ativs} onOpen={onOpen} mover={mover} leitura={leitura} reordenar={reordenar} onEdit={(i) => setModal(i)} onDel={del} />
+        <IniKanban inis={filtered} ativs={ativs} onOpen={onOpen} mover={mover} leitura={leitura} reordenar={reordenar} onEdit={(i) => setModal(i)} onDel={del} pessoa={fPessoa} />
       ) : (
       <Card>
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, fontFamily: "var(--font-sans)" }}>
             <thead><tr style={{ background: "var(--canvas)", textAlign: "left", color: "var(--slate)" }}>
-              {["", "Iniciativa", "Natureza", "Origem", "Atividades P · M · G", "Status", ""].map((h, k) => <th key={k} style={{ padding: "11px 12px", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".3px" }}>{h}</th>)}
+              {["", "Iniciativa", "Natureza", "Origem", "Situação", "Responsáveis", ""].map((h, k) => <th key={k} style={{ padding: "11px 12px", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".3px" }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {filtered.map((i) => (
                 <tr key={i.id} draggable={!leitura} onDragStart={(e) => { arrasteLista.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
                   onDragOver={(e) => { if (!leitura && arrasteLista.current) { e.preventDefault(); setSobreLinha(i.id); } }} onDragLeave={() => setSobreLinha((x) => (x === i.id ? null : x))}
                   onDrop={(e) => { e.preventDefault(); setSobreLinha(null); const id = arrasteLista.current; arrasteLista.current = null; reordenar(id, i.id); }}
-                  style={{ borderTop: sobreLinha === i.id ? "2px solid #1f5fa8" : "1px solid var(--line)" }}>
+                  className="ini-item" style={{ borderTop: sobreLinha === i.id ? "2px solid #1f5fa8" : "1px solid var(--line)" }}>
                   <td style={{ padding: "11px 0 11px 8px", width: 18, color: "var(--muted)", cursor: leitura ? "default" : "grab" }} title={leitura ? "" : "Arraste para mudar a ordem"}>{!leitura && <Icon name="grip-vertical" size={15} />}</td>
-                  <td style={{ padding: "11px 12px" }}><button onClick={() => onOpen(i.id)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, fontSize: 13, color: "var(--ink)", fontFamily: "var(--font-sans)", textAlign: "left" }}>{i.nome}</button><div style={{ fontSize: 11, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{contagem(i.id)} atividade(s){i.resp ? <span title={[i.resp, ...(i.envolvidos || [])].join(", ")}> · {P.nomesPessoas(i.resp, i.envolvidos)}</span> : null}{i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}</div></td>
-                  <td style={{ padding: "11px 12px" }}><div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}><NatureBadge nature={i.natureza} /><PrioridadeTag ini={i} /></div></td>
-                  <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--orange)", fontWeight: 600 }}><Icon name="building-2" size={13} /> Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
-                  <td style={{ padding: "11px 12px" }}>{(() => { const xs = ativs.filter((a) => a.iniId === i.id); return <span style={{ display: "inline-flex", gap: 4 }}>{["P", "M", "G"].map((k) => <span key={k} title={P.catLabel(k)} style={{ fontSize: 11, fontWeight: 700, background: "var(--canvas)", color: "var(--blue-dark)", padding: "3px 8px", borderRadius: 20 }}>{k} {xs.filter((a) => a.cx === k).length}</span>)}</span>; })()}</td>
-                                    <td style={{ padding: "11px 12px" }} title={i.motivoStatus ? "Motivo: " + i.motivoStatus : ""}><StatusBadge status={i.status} />{["Paralisado", "Encerrado", "Concluído"].includes(i.status) && i.motivoStatus && <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 3, maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.motivoStatus}</div>}</td>
+                  <td style={{ padding: "11px 12px" }}>{(() => { const xs = ativs.filter((a) => a.iniId === i.id); const feitas = xs.filter((a) => P.concluido(a.status)).length; const atras = xs.filter((a) => a.atrasada).length; return (<>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><button onClick={() => onOpen(i.id)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, fontSize: 13.5, color: "var(--ink)", fontFamily: "var(--font-sans)", textAlign: "left" }}>{i.nome}</button><PrioridadeTag ini={i} /></div>
+                    <div style={{ fontSize: 11.5, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+                      <span>{xs.length ? `${feitas}/${xs.length} atividades` : "Sem atividades"}</span>
+                      {atras > 0 && <span style={{ color: "#c4320a", fontWeight: 700 }}>· ⚠ {atras} atrasada(s)</span>}
+                      {i.status === "Paralisado" && i.motivoStatus && <span title={i.motivoStatus} style={{ maxWidth: 320, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>· Motivo: {i.motivoStatus}</span>}
+                      {i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}
+                    </div></>); })()}</td>
+                  <td style={{ padding: "11px 12px", color: "var(--slate)" }}>{i.natureza}</td>
+                  <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ color: "var(--slate)" }}>Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
+                                    <td style={{ padding: "11px 12px" }}><StatusBadge status={i.status} /></td>
+                  <td style={{ padding: "11px 12px", color: "var(--slate)", whiteSpace: "nowrap" }} title={[i.resp, ...(i.envolvidos || [])].filter(Boolean).join(", ")}>{i.resp ? P.nomesPessoas(i.resp, i.envolvidos) : "—"}</td>
                   <td style={{ padding: "11px 12px" }}>
                     <div style={{ display: "flex", gap: 4, alignItems: "center", justifyContent: "flex-end" }}>
-                      <button onClick={() => onOpen(i.id)} style={{ color: "var(--blue-light)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12.5, fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }}>{!P.ehCiclica(i.natureza) ? "Cronograma →" : "Ciclos →"}</button>
-                      <Button variant="icon" onClick={() => setModal(i)} title="Editar"><Icon name="pencil" size={15} /></Button>
-                      <Button variant="icon" onClick={() => del(i)} title="Excluir" style={{ color: "var(--danger)" }}><Icon name="trash-2" size={15} /></Button>
+                      {!leitura && <span className="ini-acoes" style={{ display: "inline-flex", gap: 2 }}>
+                        <Button variant="icon" onClick={() => setModal(i)} title="Editar" aria-label={"Editar " + i.nome}><Icon name="pencil" size={15} /></Button>
+                        <Button variant="icon" onClick={() => del(i)} title="Excluir" aria-label={"Excluir " + i.nome} style={{ color: "var(--danger)" }}><Icon name="trash-2" size={15} /></Button>
+                      </span>}
+                      <button onClick={() => onOpen(i.id)} style={{ color: "var(--blue-light)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12.5, fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }}>Abrir →</button>
                     </div>
                   </td>
                 </tr>
@@ -152,12 +168,24 @@ const priDe = (i) => (PRIORIDADES.includes(i.prioridade) ? i.prioridade : "Em di
 const priOrdem = (i) => ({ Urgente: 0, Importante: 1, "Em dia": 2 }[priDe(i)]);
 function PrioridadeTag({ ini }) {
   const p = priDe(ini), c = PRI_COR[p];
+  if (p === "Em dia") return null; /* só Importante e Urgente ganham etiqueta */
   return <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: c.fg, background: c.bg, borderRadius: 10, padding: "2px 8px", whiteSpace: "nowrap" }}>{p === "Urgente" ? "● " : p === "Importante" ? "▲ " : "✓ "}{p}</span>;
 }
 
 /* ---------- Visão Kanban: uma coluna por situação; arrastar o cartão muda a situação ---------- */
 const KAN_COR = { "Em estruturação": "#64748b", "Em andamento": "#f08a1c", "Paralisado": "#c4320a", "Concluído": "#12805c" };
-function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onDel }) {
+function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onDel, pessoa }) {
+  /* "Sua parte concluída": com filtro de pessoa, numa iniciativa com mais de uma pessoa,
+     se todas as atividades dessa pessoa estão concluídas, o cartão vai para Concluído só na visão dela (sem mudar a situação real) */
+  const P0 = window.PortalUI;
+  const parteConcluida = (i) => {
+    if (!pessoa || i.status === "Concluído") return false;
+    const xs = ativs.filter((a) => a.iniId === i.id);
+    const gente = new Set([i.resp, ...(i.envolvidos || []), ...xs.flatMap((a) => a.pessoas || [a.resp])].filter(Boolean));
+    if (gente.size < 2) return false;
+    const minhas = xs.filter((a) => (a.pessoas || [a.resp]).includes(pessoa) && a.status !== "Cancelado");
+    return minhas.length > 0 && minhas.every((a) => P0.concluido(a.status));
+  };
   const { Button } = window.PortalCIGABComRcioDesignSystem_6ad0f7;
   const [sobreCard, setSobreCard] = React.useState(null);
   const P = window.PortalUI;
@@ -167,9 +195,10 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onD
   /* no celular/tablet não dá para arrastar: mostra "Mover para…" em cada cartão */
   const toque = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   const colunas = [...P.STATUS_INI];
-  const outras = inis.filter((i) => !colunas.includes(i.status));
+  const colDe = (i) => (parteConcluida(i) ? "Concluído" : i.status);
+  const outras = inis.filter((i) => !colunas.includes(colDe(i)));
   if (outras.length) colunas.push("Outras");
-  const daColuna = (c) => (c === "Outras" ? outras : inis.filter((i) => i.status === c)); /* a lista já vem na ordem (manual ou por prioridade) */
+  const daColuna = (c) => (c === "Outras" ? outras : inis.filter((i) => colDe(i) === c)); /* a lista já vem na ordem (manual ou por prioridade) */
   const iniciais = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas.length}, minmax(250px, 1fr))`, gap: 12, overflowX: "auto", paddingBottom: 6, alignItems: "start" }}>
@@ -191,29 +220,33 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onD
                 const atras = xs.filter((a) => a.atrasada).length;
                 const pct = xs.length ? Math.round((feitas / xs.length) * 100) : 0;
                 const pessoas = [i.resp, ...(i.envolvidos || []).filter((n) => n !== i.resp)].filter(Boolean);
+                const minhaParte = parteConcluida(i);
+                const arrastavel = !leitura && !minhaParte;
                 return (
-                  <div key={i.id} draggable={!leitura} onDragStart={(e) => { arrastando.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
+                  <div key={i.id} className="ini-item" draggable={arrastavel} title={minhaParte ? "Sua parte está concluída. A situação real da iniciativa só muda pelo lápis." : undefined} onDragStart={(e) => { arrastando.current = i.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", i.id); } catch (er) {} }}
                     onDragOver={(e) => { if (!leitura && arrastando.current && arrastando.current !== i.id) { e.preventDefault(); e.stopPropagation(); setSobreCard(i.id); setSobre(c); } }}
                     onDragLeave={() => setSobreCard((x) => (x === i.id ? null : x))}
                     onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setSobre(null); setSobreCard(null); const id = arrastando.current; arrastando.current = null; const ini = inis.find((x) => x.id === id); if (!ini) return; reordenar(id, i.id); if (c !== "Outras" && ini.status !== c) mover(ini, c); }}
                     onClick={() => onOpen(i.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onOpen(i.id); }}
-                    style={{ background: "#fff", border: "1px solid " + (priDe(i) === "Urgente" ? "#f97066" : "var(--line)"), borderLeft: "3px solid " + cor, borderTop: sobreCard === i.id ? "3px solid #1f5fa8" : undefined, borderRadius: 10, padding: "10px 12px", cursor: leitura ? "pointer" : "grab", boxShadow: "0 1px 2px rgba(16,24,40,.05)" }}>
+                    style={{ background: "#fff", border: "1px solid " + (priDe(i) === "Urgente" ? "#f97066" : "var(--line)"), borderLeft: "3px solid " + cor, borderTop: sobreCard === i.id ? "3px solid #1f5fa8" : undefined, borderRadius: 10, padding: "10px 12px", cursor: arrastavel ? "grab" : "pointer", boxShadow: "0 1px 2px rgba(16,24,40,.05)" }}>
                     <div style={{ display: "flex", alignItems: "flex-start", gap: 4, marginBottom: 6 }}>
                       <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)", lineHeight: 1.3, flex: 1 }}>{i.nome}</div>
-                      {!leitura && <span style={{ display: "flex", gap: 2, flex: "none", marginTop: -4, marginRight: -6 }} onClick={(e) => e.stopPropagation()}>
+                      {!leitura && <span className="ini-acoes" style={{ display: "flex", gap: 2, flex: "none", marginTop: -4, marginRight: -6 }} onClick={(e) => e.stopPropagation()}>
                         <Button variant="icon" title="Editar" aria-label={"Editar " + i.nome} onClick={() => onEdit(i)}><P.Icon name="pencil" size={14} /></Button>
                         <Button variant="icon" title="Excluir" aria-label={"Excluir " + i.nome} onClick={() => onDel(i)}><P.Icon name="trash-2" size={14} color="var(--danger)" /></Button>
                       </span>}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                      <NatureBadge nature={i.natureza} />
+                      <span style={{ fontSize: 12, color: "var(--slate)", fontWeight: 600 }}>{i.natureza}</span>
+                      {i.origem === "Outra área" && i.area && <span style={{ fontSize: 12, color: "var(--muted)" }}>· Apoio {i.area}</span>}
                       <PrioridadeTag ini={i} />
-                      {i.origem === "Outra área" && i.area && <span style={{ fontSize: 11, color: "var(--orange)", fontWeight: 600 }}>Apoio · {i.area}</span>}
+                      {minhaParte && <span style={{ fontSize: 11, fontWeight: 700, color: "#12805c", background: "#e7f6ef", borderRadius: 10, padding: "2px 8px" }}>✓ Sua parte concluída</span>}
                     </div>
                     {i.status === "Paralisado" && i.motivoStatus && <div style={{ fontSize: 11.5, color: "#b42318", background: "#fef3f2", borderRadius: 6, padding: "4px 7px", marginBottom: 8 }}>Motivo: {i.motivoStatus}</div>}
-                    <div style={{ height: 5, background: "#eef1f5", borderRadius: 3, marginBottom: 6 }}><div style={{ height: 5, width: pct + "%", background: cor, borderRadius: 3 }} /></div>
+                    {minhaParte && <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 6 }}>Iniciativa: {i.status} (outras pessoas)</div>}
+                    {xs.length > 0 && <div style={{ height: 5, background: "#eef1f5", borderRadius: 3, marginBottom: 6 }}><div style={{ height: 5, width: pct + "%", background: "#1f5fa8", borderRadius: 3 }} /></div>}
                     <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--slate)" }}>
-                      <span>{feitas}/{xs.length} atividade(s) · {pct}%</span>
+                      <span>{xs.length ? `${feitas}/${xs.length} atividades` : "Sem atividades"}</span>
                       {atras > 0 && <span style={{ color: "#c4320a", fontWeight: 700 }}>⚠ {atras} atrasada(s)</span>}
                       <span style={{ marginLeft: "auto", display: "flex" }} title={pessoas.join(", ")}>
                         {pessoas.slice(0, 3).map((n, k) => <span key={n} style={{ width: 24, height: 24, borderRadius: "50%", background: "#1f5fa8", color: "#fff", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", marginLeft: k ? -6 : 0, boxShadow: "0 0 0 2px #fff" }}>{iniciais(n)}</span>)}
