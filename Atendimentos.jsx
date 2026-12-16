@@ -315,7 +315,7 @@ function Atendimentos({ chamados, setChamados, inis, setInis, setTarefas, ciclos
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Atendimentos</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Chamados de outras áreas. A equipe analisa, define o prazo, desdobra em atividades e mantém o solicitante informado.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Chamados de outras áreas para o DHO.</div>
         </div>
         <div style={{ marginBottom: 20, display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button variant="ghost" icon={<Icon name="link" size={15} />} onClick={copiarLink}>{copiado ? "Link copiado" : "Copiar link para solicitantes"}</Button>

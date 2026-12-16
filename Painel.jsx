@@ -56,7 +56,7 @@ function Painel({ inis, ativs, chamados, users, user, ausencias, abrirAusencias,
     <div>
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Visão Geral</h1>
-        <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Tudo o que está com a equipe — quem está com o quê, o que depende de quem e o que precisa de atenção.</div>
+        <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>O que está com a equipe e o que precisa de atenção.</div>
       </div>
 
       {vazio && (

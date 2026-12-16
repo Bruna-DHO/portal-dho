@@ -236,11 +236,12 @@ function App() {
     { key: "atendimentos", label: "Atendimentos", icon: navIcon("atendimentos", "headset") },
     // aba "Indicadores" (Canais.jsx) desativada por enquanto; para voltar, descomente a linha abaixo e o canais={canaisResumo} do Report
     // { key: "canais", label: "Indicadores", icon: navIcon("canais", "chart-column") },
-    ...(isGestao ? [{ key: "usuarios", label: "Usuários", icon: navIcon("usuarios", "users") }] : []),
-    { key: "admin", label: "Administrativo", icon: navIcon("admin", "receipt") },
-    { key: "volumetria", label: "Volumetria", icon: navIcon("volumetria", "sigma") },
-    { key: "reuniao", label: "Reunião", icon: navIcon("reuniao", "presentation") },
-    { key: "report", label: "Report", icon: navIcon("report", "file-text") },
+    { key: "relatorios", label: "Relatórios", icon: <Icon name="chart-column" size={16} color={["volumetria", "admin", "reuniao", "report"].includes(view) ? "#fff" : "#D7E3F2"} />, children: [
+      { key: "volumetria", label: "Volumetria", icon: <Icon name="sigma" size={15} color="#475467" /> },
+      { key: "admin", label: "Administrativo", icon: <Icon name="receipt" size={15} color="#475467" /> },
+      { key: "reuniao", label: "Reunião de Desempenho", icon: <Icon name="presentation" size={15} color="#475467" /> },
+      { key: "report", label: "Report", icon: <Icon name="file-text" size={15} color="#475467" /> },
+    ] },
   ];
 
   const reportLanc = ativs.filter((a) => a.kind === "eta" || a.kind === "lan" || a.kind === "cha").map((a) => ({ id: a.id, ini: a.iniId, grupo: a.grupo, kind: a.kind, titulo: a.titulo, resp: a.resp, cx: a.cx, vol: a.vol, dataPub: a.e, prazo: a.e, entrega: P.concluido(a.status) ? a.e : "", status: a.statusView }));
@@ -252,7 +253,7 @@ function App() {
 
   return (
     <div style={{ minHeight: "100vh", fontFamily: "var(--font-sans)", background: "var(--canvas)", color: "var(--ink)" }}>
-      <div className="no-print"><TopNav items={NAV} active={view} onChange={setView} userName={user.nome} userRole={user.cargo} onLogout={() => { window.PortalSync.authSignOut(); sair(); setSync({ state: window.sb ? "idle" : "local" }); }} actions={<><button onClick={() => setAusModal(true)} title="Minhas férias e folgas" style={{ width: 36, height: 36, borderRadius: 8, border: "none", background: P.ausenteEm(ausencias, user.nome, P.TODAY) ? "var(--orange)" : "transparent", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="calendar-off" size={18} /></button><SinoNotificacoes notifs={notifs} lidas={lidas} onOpen={abrirNotif} onMarkAll={() => salvarLidas([...new Set([...lidas, ...notifs.map((n) => n.id)])])} /></>} /></div>
+      <div className="no-print"><TopNav items={NAV} active={view} onChange={setView} userMenu={[...(isGestao ? [{ key: "usuarios", label: "Usuários", icon: <Icon name="users" size={15} color="#475467" /> }] : []), { key: "__senha", label: "Alterar minha senha", icon: <Icon name="key-round" size={15} color="#475467" />, onClick: () => setMinhaSenhaModal(true) }, { key: "__sair", label: "Sair", icon: <Icon name="log-out" size={15} color="#475467" />, onClick: () => { window.PortalSync.authSignOut(); sair(); setSync({ state: window.sb ? "idle" : "local" }); } }]} userName={user.nome} userRole={user.cargo} onLogout={() => { window.PortalSync.authSignOut(); sair(); setSync({ state: window.sb ? "idle" : "local" }); }} actions={<><button onClick={() => setAusModal(true)} title="Minhas férias e folgas" style={{ width: 36, height: 36, borderRadius: 8, border: "none", background: P.ausenteEm(ausencias, user.nome, P.TODAY) ? "var(--orange)" : "transparent", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="calendar-off" size={18} /></button><SinoNotificacoes notifs={notifs} lidas={lidas} onOpen={abrirNotif} onMarkAll={() => salvarLidas([...new Set([...lidas, ...notifs.map((n) => n.id)])])} /></>} /></div>
       {sync.state !== "local" && <div className="no-print" title={sync.msg || ""} onClick={() => sync.state === "error" && setSync({ state: "saved" })} style={{ position: "fixed", right: 16, bottom: 16, zIndex: 50, display: "flex", alignItems: "center", gap: 7, padding: "7px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600, boxShadow: "0 2px 10px rgba(0,0,0,.12)", cursor: sync.state === "error" ? "pointer" : "default", maxWidth: 420, background: sync.state === "error" ? "var(--danger-bg)" : "var(--surface, #fff)", color: sync.state === "error" ? "var(--danger)" : "var(--slate)" }}><span style={{ width: 8, height: 8, borderRadius: 99, flexShrink: 0, background: sync.state === "error" ? "var(--danger)" : sync.state === "saving" ? "var(--orange)" : "#2E9E5B" }}></span>{sync.state === "error" ? "Erro ao salvar — " + (sync.msg || "") : sync.state === "saving" ? "Salvando…" : sync.state === "idle" ? "Conectando…" : "Sincronizado"}</div>}
       <main onClickCapture={guardaLeitura} style={{ maxWidth: "var(--container-max)", margin: "0 auto", padding: 26 }}>
         {leitura && <div className="no-print" style={{ background: "var(--canvas)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "var(--slate)" }}>Perfil <b>Visualizador</b>: acesso somente para consulta.</div>}

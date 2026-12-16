@@ -62,7 +62,7 @@ function StatusReport({ inis, lanc, tarefas, iniById, chamados, ciclos, canais }
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }} className="no-print">
         <div>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Status Report</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Painel PMO consolidado · gerado automaticamente a partir das iniciativas.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Relatório consolidado das iniciativas.</div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportarEntregaveis}>Exportar Excel</Button>

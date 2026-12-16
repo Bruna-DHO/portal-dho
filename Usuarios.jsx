@@ -30,7 +30,7 @@ function Usuarios({ users, setUsers }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Usuários</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Visível apenas para Gestor e Administrador. Cadastro de equipe, perfis de acesso e senhas.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Equipe, perfis de acesso e senhas.</div>
         </div>
         <div style={{ marginBottom: 20 }}><Button variant="primary" icon={<Icon name="user-plus" size={16} />} onClick={() => setModal("new")}>Novo usuário</Button></div>
       </div>

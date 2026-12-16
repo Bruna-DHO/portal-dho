@@ -355,9 +355,32 @@ function TopNav(props) {
     userName,
     userRole,
     onLogout,
-    actions
+    actions,
+    userMenu
   } = props;
+  /* menus suspensos: itens com "children" (ex.: Relatórios) e o menu do nome do usuário */
+  const [aberto, setAberto] = React.useState(null);
+  const navRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!aberto) return;
+    const fecha = (e) => { if (navRef.current && !navRef.current.contains(e.target)) setAberto(null); };
+    const esc = (e) => { if (e.key === "Escape") setAberto(null); };
+    document.addEventListener("mousedown", fecha); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", fecha); document.removeEventListener("keydown", esc); };
+  }, [aberto]);
+  const painel = (lista, alinhar) => /*#__PURE__*/React.createElement("div", {
+    role: "menu",
+    style: { position: "absolute", top: "calc(100% + 6px)", [alinhar]: 0, background: "#fff", borderRadius: 10, boxShadow: "0 10px 30px rgba(16,24,40,.18)", border: "1px solid #e6eaf0", padding: 6, minWidth: 200, zIndex: 80 }
+  }, lista.map(function (c) {
+    const on = active === c.key;
+    return /*#__PURE__*/React.createElement("button", {
+      key: c.key || c.label, role: "menuitem", type: "button",
+      onClick: (e) => { e.stopPropagation(); setAberto(null); c.onClick ? c.onClick() : onChange(c.key); },
+      style: { display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "9px 10px", border: "none", borderRadius: 7, background: on ? "#fff4e6" : "transparent", color: on ? "#b54708" : "#101828", fontWeight: on ? 700 : 500, fontSize: 13, cursor: "pointer", fontFamily: "var(--font-sans)", textAlign: "left", whiteSpace: "nowrap" }
+    }, c.icon, c.label);
+  }));
   return /*#__PURE__*/React.createElement("header", {
+    ref: navRef,
     style: {
       background: "var(--surface-header)",
       color: "#fff",
@@ -406,6 +429,16 @@ function TopNav(props) {
       justifyContent: "flex-end"
     }
   }, items.map(function (it) {
+    if (it.children) {
+      const ativoGrupo = it.children.some((c) => c.key === active);
+      return /*#__PURE__*/React.createElement("div", { key: it.key, style: { position: "relative", flexShrink: 0 } },
+        /*#__PURE__*/React.createElement("button", {
+          type: "button", "aria-haspopup": "menu", "aria-expanded": aberto === it.key,
+          onClick: () => setAberto(aberto === it.key ? null : it.key),
+          style: { display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: ativoGrupo ? "var(--orange)" : aberto === it.key ? "rgba(255,255,255,.12)" : "transparent", color: ativoGrupo ? "#fff" : "#D7E3F2", border: "none", borderRadius: 7, fontSize: 12.5, fontWeight: ativoGrupo ? 700 : 500, cursor: "pointer", fontFamily: "var(--font-sans)", whiteSpace: "nowrap" }
+        }, it.icon, ativoGrupo ? it.label + " · " + it.children.find((c) => c.key === active).label : it.label, /*#__PURE__*/React.createElement("span", { style: { fontSize: 9, opacity: .8 } }, "\u25BC")),
+        aberto === it.key && painel(it.children, "right"));
+    }
     return /*#__PURE__*/React.createElement("button", {
       key: it.key,
       onClick: () => onChange(it.key),
@@ -445,9 +478,16 @@ function TopNav(props) {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right",
-      lineHeight: 1.15
-    }
-  }, /*#__PURE__*/React.createElement("div", {
+      lineHeight: 1.15,
+      position: "relative",
+      cursor: userMenu && userMenu.length ? "pointer" : "default"
+    },
+    role: userMenu && userMenu.length ? "button" : undefined,
+    tabIndex: userMenu && userMenu.length ? 0 : undefined,
+    title: userMenu && userMenu.length ? "Abrir menu" : undefined,
+    onClick: () => { if (userMenu && userMenu.length) setAberto(aberto === "__user" ? null : "__user"); },
+    onKeyDown: (e) => { if (e.key === "Enter" && userMenu && userMenu.length) setAberto(aberto === "__user" ? null : "__user"); }
+  }, aberto === "__user" && userMenu && painel(userMenu, "right"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
       fontWeight: 700,
@@ -459,7 +499,7 @@ function TopNav(props) {
       color: "#B9CEE6",
       whiteSpace: "nowrap"
     }
-  }, userRole)), /*#__PURE__*/React.createElement("button", {
+  }, userRole, userMenu && userMenu.length ? " \u25BE" : "")), /*#__PURE__*/React.createElement("button", {
     onClick: onLogout,
     title: "Sair",
     style: {

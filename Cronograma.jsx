@@ -210,7 +210,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
     const exportar = () => { const rows = []; ciclosIni.forEach((c) => ativs.filter((a) => a.cicloId === c.id).forEach((a) => rows.push([c.ciclo, a.titulo, a.vol, a.resp, P.catLabel(a.cx), fmtY(a.s), fmtY(a.e), a.statusView]))); exportCSV(`ciclos-${item.nome}.csv`, ["Ciclo", "Atividade", "Quantidade", "Responsável", "Categoria", "Início", "Fim", "Status"], rows); };
     return (
       <div>
-        <Header titulo="Ciclos" desc="Programas e processos não usam cronograma/Gantt — cada ciclo (turma/edição) tem sua própria lista de etapas. Para o próximo, duplique o anterior e só ajuste datas e pessoas.">
+        <Header titulo="Ciclos" desc="Cada ciclo é uma turma ou edição. Para o próximo, duplique o anterior.">
           <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
           <Button variant="primary" icon={<Icon name="plus-circle" size={15} />} onClick={() => setNovoCiclo({ base: ultimo || null })}>{ultimo ? "Novo ciclo (copiar último)" : "Novo ciclo"}</Button>
         </Header>
@@ -247,7 +247,7 @@ function Cronograma({ inis, selIni, setSelIni, tarefas, setTarefas, ciclos, setC
   const Stat = ({ label, val }) => <div><div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>{label}</div><div style={{ fontSize: 15, fontWeight: 800, color: "var(--ink)" }}>{val}</div></div>;
   return (
     <div>
-      <Header titulo="Cronograma" desc="Lista única de atividades do projeto — o código (ID) é gerado sozinho. Edite direto na linha ou abra o detalhe.">
+      <Header titulo="Cronograma" desc="Atividades da iniciativa. Edite na linha ou abra o detalhe.">
         <Button variant="ghost" icon={<Icon name="file-spreadsheet" size={15} />} onClick={exportar}>Exportar Excel</Button>
         <Button variant="primary" icon={<Icon name="plus-circle" size={15} />} onClick={novaLinha}>Nova atividade</Button>
       </Header>

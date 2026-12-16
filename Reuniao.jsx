@@ -568,7 +568,7 @@ function Reuniao({ inis, reuniao, setReuniao, leitura, ativs, chamados, admin })
       <div className="reu-barra no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
         <div>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0 }}>Reunião de Desempenho</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>A apresentação do mês. Resumo, Iniciativas, Atendimentos e Administrativo se montam sozinhos; Quadro, Práticas e Panoramas você preenche em "Editar".</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>A apresentação mensal do DHO.</div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <label style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)", display: "flex", alignItems: "center", gap: 6 }}>Mês de referência

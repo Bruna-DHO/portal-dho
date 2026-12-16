@@ -565,7 +565,7 @@ function Administrativo({ admin, setAdmin, leitura }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
         <div>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0 }}>Administrativo</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Controle de notas fiscais e investimento em treinamento, comparado com o ano anterior.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Notas fiscais e investimento em treinamento.</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {ehNF && <select aria-label="Núcleo" value={nucleo} onChange={(e) => setNucleo(e.target.value)} style={sel}><option value="">Todos os núcleos</option>{nucleos.map((n) => <option key={n}>{n}</option>)}</select>}

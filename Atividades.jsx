@@ -143,7 +143,7 @@ function Atividades({ inis, ativs, tarefas, setTarefas, ciclos, setCiclos, marco
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0, fontFamily: "var(--font-sans)" }}>Atividades</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>A agenda da equipe: o que cada um tem hoje, nesta semana e na próxima. Clique numa atividade para ver o detalhe.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>A agenda da equipe: hoje, nesta semana e na próxima.</div>
         </div>
         <div style={{ marginBottom: 20, display: "flex", gap: 8 }}>
           <Button variant="ghost" icon={<Icon name="calendar-off" size={15} />} onClick={abrirAusencias}>Férias e folgas</Button>

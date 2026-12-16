@@ -163,7 +163,7 @@ function Volumetria({ volumetria, setVolumetria, ativs, users, leitura }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
         <div>
           <h1 style={{ fontSize: 23, fontWeight: 800, color: "var(--ink)", margin: 0 }}>Volumetria</h1>
-          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Volume realizado por atividade e por pessoa, no formato da Excelência Operacional.</div>
+          <div style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 3 }}>Volume realizado por atividade e por pessoa.</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!leitura && <Button variant="ghost" icon={<Icon name="upload" size={14} />} onClick={() => fileRef.current && fileRef.current.click()} style={{ padding: "6px 12px", fontSize: 12 }}>Importar planilha (histórico)</Button>}
