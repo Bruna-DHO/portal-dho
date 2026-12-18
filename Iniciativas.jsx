@@ -134,7 +134,8 @@ function Iniciativas({ inis, setInis, ativs, users, user, onOpen, fNat, setFNat,
                       {atras > 0 && <span style={{ color: "#c4320a", fontWeight: 700 }}>· ⚠ {atras} atrasada(s)</span>}
                       {i.status === "Paralisado" && i.motivoStatus && <span title={i.motivoStatus} style={{ maxWidth: 320, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>· Motivo: {i.motivoStatus}</span>}
                       {i.chamadoOrigem && <P.Chip color="var(--blue-dark)" bg="var(--soft-blue)" icon="headset">veio do chamado {i.chamadoOrigem}</P.Chip>}
-                    </div></>); })()}</td>
+                    </div>
+                    {(i.atualizacoes || [])[0] && <div title={i.atualizacoes[0].texto} style={{ fontSize: 11.5, color: "var(--slate)", marginTop: 2, maxWidth: 460, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Atualização {P.fmtY(i.atualizacoes[0].data).slice(0, 5)}: {i.atualizacoes[0].texto}</div>}</>); })()}</td>
                   <td style={{ padding: "11px 12px", color: "var(--slate)" }}>{i.natureza}</td>
                   <td style={{ padding: "11px 12px" }}>{i.origem === "Outra área" ? <span style={{ color: "var(--slate)" }}>Apoio · {i.area}</span> : <span style={{ color: "var(--slate)" }}>Própria</span>}</td>
                                     <td style={{ padding: "11px 12px" }}><StatusBadge status={i.status} /></td>
@@ -243,6 +244,7 @@ function IniKanban({ inis, ativs, onOpen, mover, leitura, reordenar, onEdit, onD
                       {minhaParte && <span style={{ fontSize: 11, fontWeight: 700, color: "#12805c", background: "#e7f6ef", borderRadius: 10, padding: "2px 8px" }}>✓ Sua parte concluída</span>}
                     </div>
                     {i.status === "Paralisado" && i.motivoStatus && <div style={{ fontSize: 11.5, color: "#b42318", background: "#fef3f2", borderRadius: 6, padding: "4px 7px", marginBottom: 8 }}>Motivo: {i.motivoStatus}</div>}
+                    {(i.atualizacoes || [])[0] && <div title={i.atualizacoes[0].texto} style={{ fontSize: 11.5, color: "var(--slate)", marginBottom: 8, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}><b style={{ fontWeight: 600 }}>{P.fmtY(i.atualizacoes[0].data).slice(0, 5)}:</b> {i.atualizacoes[0].texto}</div>}
                     {minhaParte && <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 6 }}>Iniciativa: {i.status} (outras pessoas)</div>}
                     {xs.length > 0 && <div style={{ height: 5, background: "#eef1f5", borderRadius: 3, marginBottom: 6 }}><div style={{ height: 5, width: pct + "%", background: "#1f5fa8", borderRadius: 3 }} /></div>}
                     <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--slate)" }}>
@@ -271,6 +273,11 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
   const { AREAS, STATUS_INI, STATUS_COM_MOTIVO_INI, HistoricoLista } = window.PortalUI;
   const [f, setF] = React.useState(initial || { nome: "", natureza: "Projeto", origem: "Própria", area: "", status: "Em estruturação", prioridade: "Em dia" });
   const [motivo, setMotivo] = React.useState("");
+  const [novaAtualizacao, setNovaAtualizacao] = React.useState("");
+  /* iniciativa que já estava paralisada: o motivo pode ser revisto a qualquer momento */
+  const [motivoAtual, setMotivoAtual] = React.useState((initial && initial.motivoStatus) || "");
+  const editaMotivo = !!initial && initial.status === "Paralisado" && f.status === "Paralisado";
+  const caixa = { width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13.5, fontFamily: "var(--font-sans)", minHeight: 64, resize: "vertical" };
   const statusAntes = initial ? initial.status : "";
   const mudouStatus = !!initial && f.status !== statusAntes;
   const precisaMotivo = mudouStatus && STATUS_COM_MOTIVO_INI.includes(f.status);
@@ -280,7 +287,10 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
     if (!f.nome) return;
     if (precisaMotivo && !motivo.trim()) return;
     // o histórico (com o motivo) é gravado por aplicarPatch, em Iniciativas.save
-    onSave({ ...f, resp: f.resp || "", envolvidos: (f.envolvidos || []).filter((n) => n !== f.resp), id: initial ? initial.id : nextId, status: f.status || "Em estruturação", ...(mudouStatus ? { motivoStatus: motivo.trim() } : {}) });
+    const atualizacoes = [...(f.atualizacoes || [])];
+    if (novaAtualizacao.trim()) atualizacoes.unshift({ data: window.PortalUI.TODAY, autor: (user && user.nome) || "", texto: novaAtualizacao.trim() });
+    onSave({ ...f, descricao: (f.descricao || "").trim(), atualizacoes, resp: f.resp || "", envolvidos: (f.envolvidos || []).filter((n) => n !== f.resp), id: initial ? initial.id : nextId, status: f.status || "Em estruturação",
+      ...(mudouStatus ? { motivoStatus: motivo.trim() } : editaMotivo && motivoAtual.trim() && motivoAtual.trim() !== (initial.motivoStatus || "") ? { motivoStatus: motivoAtual.trim() } : {}) });
   };
   const dica = { Projeto: "Tem começo, meio e fim. As atividades ficam num cronograma com datas.", Programa: "Se repete em ciclos (ex.: Boas-vindas à Liderança, Integração do mês). Cada novo ciclo copia as atividades do anterior.", Processo: "Rotina recorrente por demanda (ex.: emissão de certificados, montagem de kits de integração). Também funciona em ciclos.", "Demanda Avulsa": "Pedido pontual, que não se repete. Tem datas e atividades como um projeto, mas é mais simples." }[f.natureza];
   return (
@@ -306,6 +316,19 @@ function IniciativaModal({ initial, nextId, users, user, onSave, onClose }) {
         <Field label={precisaMotivo ? "Motivo da mudança (obrigatório)" : "Motivo da mudança (opcional)"}>
           <textarea style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1px solid " + (precisaMotivo && !motivo.trim() ? "var(--danger)" : "var(--line)"), borderRadius: 8, fontSize: 13.5, fontFamily: "var(--font-sans)", minHeight: 70, resize: "vertical" }} value={motivo} maxLength={1000} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: paralisado até a aprovação do orçamento" />
         </Field>
+      )}
+      {editaMotivo && (
+        <Field label="Motivo da paralisação"><textarea value={motivoAtual} onChange={(e) => setMotivoAtual(e.target.value)} placeholder="Por que está parada? Do que depende para voltar?" style={caixa} /></Field>
+      )}
+      <Field label="Descrição (opcional)"><textarea value={f.descricao || ""} onChange={(e) => set("descricao", e.target.value)} placeholder="Objetivo, escopo, combinados importantes…" style={caixa} /></Field>
+      <Field label="Nova atualização (opcional)"><textarea value={novaAtualizacao} onChange={(e) => setNovaAtualizacao(e.target.value)} placeholder="Ex.: reunião com o gestor remarcada para janeiro. Fica registrada com data e autor." style={{ ...caixa, minHeight: 54 }} /></Field>
+      {(f.atualizacoes || []).length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--slate)", marginBottom: 6 }}>Atualizações ({f.atualizacoes.length})</div>
+          <div style={{ maxHeight: 170, overflow: "auto", display: "grid", gap: 6 }}>
+            {f.atualizacoes.map((u, k) => <div key={k} style={{ background: "var(--canvas)", borderRadius: 8, padding: "7px 10px", fontSize: 12.5 }}><div style={{ color: "var(--muted)", fontSize: 11, marginBottom: 2 }}>{window.PortalUI.fmtY(u.data)} · {u.autor}</div><div style={{ color: "var(--ink)", whiteSpace: "pre-wrap" }}>{u.texto}</div></div>)}
+          </div>
+        </div>
       )}
       {initial && initial.log && initial.log.length > 0 && (
         <details style={{ marginBottom: 12 }}><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "var(--blue-light)" }}>Histórico de situações</summary><div style={{ maxHeight: 180, overflow: "auto", marginTop: 6 }}><HistoricoLista log={initial.log} /></div></details>
