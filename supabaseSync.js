@@ -6,6 +6,10 @@ const j = (v) => (v === "" || v === undefined ? null : v);
 
 // ---- status para a UI (App.jsx escuta "portal-sync") ----
 let pend = 0, lastWrite = 0, seq = 0;
+/* gravações recentes desta aba (tabela:id), para não recarregar quando o tempo real devolve a própria gravação */
+const meus = new Map();
+const marcaMeus = (table, ids) => { const t = Date.now(); ids.forEach((id) => meus.set(table + ":" + id, t)); if (meus.size > 2000) [...meus.keys()].slice(0, 1000).forEach((k) => meus.delete(k)); };
+const ehMeu = (table, id) => { const t = meus.get(table + ":" + id); return !!t && Date.now() - t < 20000; };
 const emit = (detail) => window.dispatchEvent(new CustomEvent("portal-sync", { detail }));
 const ERROS = {
   "23505": "este registro já existe (alguém salvou ao mesmo tempo). Recarregue a página.",
@@ -86,6 +90,21 @@ async function loadAll() {
   };
 }
 
+/* lê só as partes que mudaram (economiza tráfego do Supabase) */
+const GRUPOS = { iniciativas: "inis", atividades: "tarefas", lancamentos: "lanc", ciclos: "ciclos", ciclo_etapas: "ciclos", chamados: "chamados", chamado_atividades: "chamados" };
+async function loadParcial(grupos) {
+  if (!has()) return null;
+  const pega = (t) => window.sb.from(t).select("*");
+  const out = {}; const tarefas = [];
+  if (grupos.includes("inis")) tarefas.push(pega("iniciativas").then((r) => { if (r.error) throw r.error; out.inis = (r.data || []).map(mapInIniciativa); }));
+  if (grupos.includes("tarefas")) tarefas.push(pega("atividades").then((r) => { if (r.error) throw r.error; out.tarefas = (r.data || []).map(mapInTarefa); }));
+  if (grupos.includes("lanc")) tarefas.push(pega("lancamentos").then((r) => { if (r.error) throw r.error; out.lanc = (r.data || []).map(mapInLanc); }));
+  if (grupos.includes("ciclos")) tarefas.push(Promise.all([pega("ciclos"), pega("ciclo_etapas")]).then(([a, b]) => { if (a.error || b.error) throw a.error || b.error; out.ciclos = unflattenCiclos(a.data || [], b.data || []); }));
+  if (grupos.includes("chamados")) tarefas.push(Promise.all([pega("chamados"), pega("chamado_atividades")]).then(([a, b]) => { if (a.error || b.error) throw a.error || b.error; out.chamados = unflattenChamados(a.data || [], b.data || []); }));
+  try { await Promise.all(tarefas); } catch (e) { console.error("[Supabase] leitura parcial", e); return null; }
+  return out;
+}
+
 // ---- escrita: só o que mudou; novos = insert (não sobrescreve registro de outra pessoa) ----
 function diff(prev, cur) {
   const pm = new Map((prev || []).map((x) => [x.id, JSON.stringify(x)]));
@@ -97,10 +116,11 @@ function diff(prev, cur) {
   };
 }
 async function gravar(table, d, mapOut, rotulo) {
+  marcaMeus(table, [...d.novos, ...d.alterados].map((x) => x.id));
   if (d.novos.length) await exec(window.sb.from(table).insert(d.novos.map(mapOut)), "Criar " + rotulo);
   if (d.alterados.length) await exec(window.sb.from(table).upsert(d.alterados.map(mapOut)), "Salvar " + rotulo);
 }
-const apagar = (table, ids, rotulo) => ids.length ? exec(window.sb.from(table).delete().in("id", ids), "Excluir " + rotulo) : null;
+const apagar = (table, ids, rotulo) => ids.length ? (marcaMeus(table, ids), exec(window.sb.from(table).delete().in("id", ids), "Excluir " + rotulo)) : null;
 
 const saveSimples = (table, mapOut, rotulo) => (prev, cur) => { if (!has()) return; const d = diff(prev, cur); if (!d.removidos.length && !d.novos.length && !d.alterados.length) return; return enfileirar(async () => { await apagar(table, d.removidos, rotulo); await gravar(table, d, mapOut, rotulo); }); };
 const saveComFilhos = (tPai, tFilho, kFilhos, mapPai, mapFilho, rPai, rFilho) => (prev, cur) => {
@@ -119,18 +139,39 @@ const saveTarefas = saveSimples("atividades", mapOutTarefa, "atividade");
 const saveLanc = saveSimples("lancamentos", mapOutLanc, "lançamento");
 const saveCiclos = saveComFilhos("ciclos", "ciclo_etapas", "etapas", mapOutCiclo, mapOutEtapa, "ciclo", "etapa");
 const saveChamados = saveComFilhos("chamados", "chamado_atividades", "atividades", mapOutChamado, mapOutChamAtiv, "chamado", "atividade do chamado");
-function saveConfig(chave, valor) { if (!has()) return; return enfileirar(() => exec(window.sb.from("app_config").upsert({ chave, valor }), "Salvar " + chave)); }
+function saveConfig(chave, valor) { if (!has()) return; marcaMeus("app_config", [chave]); return enfileirar(() => exec(window.sb.from("app_config").upsert({ chave, valor }), "Salvar " + chave)); }
 
-// ---- tempo real: recarrega quando outra pessoa altera; espera nossas gravações terminarem ----
+// ---- tempo real: recarrega SÓ o que outra pessoa alterou; ignora o eco das próprias gravações;
+//      configurações (app_config) chegam prontas no aviso, sem nova leitura; aba escondida por 2 min desliga e relê ao voltar ----
 function subscribeAll(onRemoteChange) {
   if (!has()) return () => {};
   const tables = ["iniciativas", "atividades", "lancamentos", "ciclos", "ciclo_etapas", "chamados", "chamado_atividades", "usuarios", "app_config"];
-  const channel = window.sb.channel("portal-dho-live");
-  let t0 = null;
-  const agendar = () => { clearTimeout(t0); t0 = setTimeout(() => { if (pend || Date.now() - lastWrite < 1500) return agendar(); onRemoteChange(); }, 600); };
-  tables.forEach((t) => channel.on("postgres_changes", { event: "*", schema: "public", table: t }, agendar));
-  channel.subscribe();
-  return () => { clearTimeout(t0); window.sb.removeChannel(channel); };
+  let channel = null, t0 = null, tHide = null, grupos = new Set(), cfg = {}, usuarios = false, desligado = false;
+  const disparar = () => {
+    if (pend || Date.now() - lastWrite < 1500) { t0 = setTimeout(disparar, 600); return; }
+    const g = [...grupos], c = cfg, u = usuarios; grupos = new Set(); cfg = {}; usuarios = false;
+    if (g.length || Object.keys(c).length || u) onRemoteChange({ grupos: g, cfg: c, usuarios: u });
+  };
+  const agendar = () => { clearTimeout(t0); t0 = setTimeout(disparar, 600); };
+  const aoMudar = (table) => (ev) => {
+    const linha = ev.new && Object.keys(ev.new).length ? ev.new : ev.old || {};
+    const id = table === "app_config" ? linha.chave : linha.id;
+    if (id != null && ehMeu(table, id)) return;
+    if (table === "usuarios") usuarios = true;
+    else if (table === "app_config") { if (linha.chave) cfg[linha.chave] = ev.eventType === "DELETE" ? null : ev.new.valor; }
+    else grupos.add(GRUPOS[table]);
+    agendar();
+  };
+  const ligar = () => { channel = window.sb.channel("portal-dho-live"); tables.forEach((t) => channel.on("postgres_changes", { event: "*", schema: "public", table: t }, aoMudar(t))); channel.subscribe(); };
+  const desligar = () => { if (channel) { window.sb.removeChannel(channel); channel = null; } };
+  const vis = () => {
+    clearTimeout(tHide);
+    if (document.hidden) tHide = setTimeout(() => { desligar(); desligado = true; }, 120000);
+    else if (desligado) { desligado = false; ligar(); onRemoteChange({ tudo: true }); }
+  };
+  ligar();
+  document.addEventListener("visibilitychange", vis);
+  return () => { clearTimeout(t0); clearTimeout(tHide); document.removeEventListener("visibilitychange", vis); desligar(); };
 }
 
 // ---- autenticação ----
@@ -224,4 +265,4 @@ async function urlImagem(path) {
   return data.signedUrl;
 }
 
-window.PortalSync = { uploadImagem, urlImagem, estado, authRestore, onSignedOut, loadAll, saveConfig, saveIniciativas, saveTarefas, saveLanc, saveCiclos, saveChamados, subscribeAll, authSignIn, authSignOut, authUpdatePassword, loadUsuarios, saveUsuarioFields, adminCriarUsuario, adminResetarSenha };
+window.PortalSync = { loadParcial, uploadImagem, urlImagem, estado, authRestore, onSignedOut, loadAll, saveConfig, saveIniciativas, saveTarefas, saveLanc, saveCiclos, saveChamados, subscribeAll, authSignIn, authSignOut, authUpdatePassword, loadUsuarios, saveUsuarioFields, adminCriarUsuario, adminResetarSenha };

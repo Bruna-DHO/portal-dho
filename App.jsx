@@ -1,4 +1,6 @@
 const LS_KEY = "portaldho-dados-v1";
+/* junta a Volumetria guardada em duas partes */
+const normVol = (d) => { if (d && d.volumetria_ajustes !== undefined) { d = { ...d, volumetria: { ...(d.volumetria || {}), ajustes: d.volumetria_ajustes || {} } }; delete d.volumetria_ajustes; } return d; };
 const VAZIO = { inis: [], tarefas: [], lanc: [], ciclos: [], chamados: [], marcos: [], ausencias: [], canais: window.PortalUI.CANAIS_VAZIO, reuniao: {}, admin: {}, volumetria: {} };
 // Com Supabase os dados ficam só no banco (nada sensível fica salvo no navegador).
 if (window.sb) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
@@ -93,12 +95,36 @@ function App() {
     if (!d) return false;
     if (synced.current && (window.PortalSync.estado().seq !== s0 || ocupado())) { clearTimeout(retryRef.current); retryRef.current = setTimeout(recarregar, 1500); return true; }
     applyingRemote.current = true;
-    const full = { ...VAZIO, ...d };
+    const full = normVol({ ...VAZIO, ...d });
     applyAll(full);
     prevRef.current = { ...full };
     setDadosProntos(true);
     setTimeout(() => { applyingRemote.current = false; }, 0);
     return true;
+  }, []);
+  /* recarrega só o que outra pessoa mudou (economiza tráfego do Supabase) */
+  const reloadParcial = React.useCallback(async function recarregarParte(ev) {
+    const ocupado = () => { const e = window.PortalSync.estado(); return e.pend > 0 || Date.now() - e.lastWrite < 1200; };
+    if (ocupado()) { clearTimeout(retryRef.current); retryRef.current = setTimeout(() => recarregarParte(ev), 1500); return; }
+    const s0 = window.PortalSync.estado().seq;
+    const parte = ev.grupos.length ? await window.PortalSync.loadParcial(ev.grupos) : {};
+    if (!parte) return reloadFromRemote();
+    if (window.PortalSync.estado().seq !== s0 || ocupado()) { clearTimeout(retryRef.current); retryRef.current = setTimeout(() => recarregarParte(ev), 1500); return; }
+    const base = prevRef.current;
+    const cfgParte = {}; let reuniaoN = null, adminN = null, volN = null;
+    Object.entries(ev.cfg || {}).forEach(([k, v]) => {
+      if (k.startsWith("reuniao:")) { reuniaoN = reuniaoN || { ...(base.reuniao || {}) }; if (v == null) delete reuniaoN[k.slice(8)]; else reuniaoN[k.slice(8)] = v; }
+      else if (k.startsWith("admin:")) { adminN = adminN || { ...(base.admin || {}) }; if (v == null) delete adminN[k.slice(6)]; else adminN[k.slice(6)] = v; }
+      else if (k === "volumetria") { volN = { ...(v || {}), ajustes: ((volN || base.volumetria || {}).ajustes) || (v && v.ajustes) || {} }; }
+      else if (k === "volumetria_ajustes") { volN = { ...(volN || base.volumetria || {}), ajustes: v || {} }; }
+      else cfgParte[k] = v == null ? VAZIO[k] : v;
+    });
+    if (reuniaoN) cfgParte.reuniao = reuniaoN; if (adminN) cfgParte.admin = adminN; if (volN) cfgParte.volumetria = volN;
+    applyingRemote.current = true;
+    const full = { ...base, ...parte, ...cfgParte };
+    applyAll(full);
+    prevRef.current = { ...full };
+    setTimeout(() => { applyingRemote.current = false; }, 0);
   }, []);
   const sair = () => { synced.current = false; applyingRemote.current = true; applyAll(VAZIO); prevRef.current = { ...VAZIO }; setUsers(window.sb ? [] : P.USERS0); setUser(null); setView("painel"); setTimeout(() => { applyingRemote.current = false; }, 0); };
   const [sync, setSync] = React.useState({ state: window.sb ? "idle" : "local" });
@@ -111,7 +137,11 @@ function App() {
     reloadFromRemote().then((ok) => { if (ok) { synced.current = true; setSync({ state: "saved" }); } });
     const reloadUsers = async () => { const u = await window.PortalSync.loadUsuarios(); if (u && u.length) setUsers(u); };
     reloadUsers();
-    const off = window.PortalSync.subscribeAll(() => { reloadFromRemote(); reloadUsers(); });
+    const off = window.PortalSync.subscribeAll((ev) => {
+      if (ev.tudo) { reloadFromRemote(); reloadUsers(); return; }
+      if (ev.usuarios) reloadUsers();
+      if (ev.grupos.length || Object.keys(ev.cfg).length) reloadParcial(ev);
+    });
     return () => { synced.current = false; off(); };
   }, [uid0]);
   const useRemoteSave = (key, val, fn) => React.useEffect(() => { if (synced.current && !applyingRemote.current) { fn(prevRef.current[key], val); prevRef.current[key] = val; } }, [val]);
@@ -121,7 +151,12 @@ function App() {
   useRemoteSave("ciclos", ciclos, (a, b) => window.PortalSync.saveCiclos(a, b));
   useRemoteSave("chamados", chamados, (a, b) => window.PortalSync.saveChamados(a, b));
   useRemoteSave("marcos", marcos, (a, b) => window.PortalSync.saveConfig("marcos", b));
-  useRemoteSave("volumetria", volumetria, (a, b) => window.PortalSync.saveConfig("volumetria", b));
+  /* Volumetria em duas partes: o histórico (grande, muda pouco) e os ajustes (pequenos, mudam muito) */
+  useRemoteSave("volumetria", volumetria, (a, b) => {
+    const { ajustes: aa, ...ra } = a || {}; const { ajustes: ab, ...rb } = b || {};
+    if (JSON.stringify(ra) !== JSON.stringify(rb)) window.PortalSync.saveConfig("volumetria", rb);
+    if (JSON.stringify(aa || {}) !== JSON.stringify(ab || {})) window.PortalSync.saveConfig("volumetria_ajustes", ab || {});
+  });
   useRemoteSave("ausencias", ausencias, (a, b) => window.PortalSync.saveConfig("ausencias", b));
   useRemoteSave("canais", canais, (a, b) => window.PortalSync.saveConfig("canais", b));
   // Reunião de Desempenho: um registro por mês ("reuniao:AAAA-MM"), grava só o mês que mudou
