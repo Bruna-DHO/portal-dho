@@ -9,6 +9,20 @@ let pend = 0, lastWrite = 0, seq = 0;
 /* gravações recentes desta aba (tabela:id), para não recarregar quando o tempo real devolve a própria gravação */
 const meus = new Map();
 const marcaMeus = (table, ids) => { const t = Date.now(); ids.forEach((id) => meus.set(table + ":" + id, t)); if (meus.size > 2000) [...meus.keys()].slice(0, 1000).forEach((k) => meus.delete(k)); };
+/* aviso leve para as outras abas: só diz O QUE mudou (sem os dados), depois que a gravação termina */
+let canal = null, avisoPend = { g: new Set(), c: new Set(), u: false }, tAviso = null;
+const GRUPO_DE = { iniciativas: "inis", atividades: "tarefas", lancamentos: "lanc", ciclos: "ciclos", ciclo_etapas: "ciclos", chamados: "chamados", chamado_atividades: "chamados" };
+function avisar(tipo, valor) {
+  if (tipo === "g") avisoPend.g.add(GRUPO_DE[valor]); else if (tipo === "c") avisoPend.c.add(valor); else avisoPend.u = true;
+  clearTimeout(tAviso);
+  const enviar = () => {
+    if (pend) { tAviso = setTimeout(enviar, 400); return; }
+    const pl = { g: [...avisoPend.g], c: [...avisoPend.c], u: avisoPend.u }; avisoPend = { g: new Set(), c: new Set(), u: false };
+    if (!pl.g.length && !pl.c.length && !pl.u) return;
+    try { (canal || window.sb.channel("portal-dho-avisos")).send({ type: "broadcast", event: "mudou", payload: pl }); } catch (e) { console.error("[Supabase] aviso", e); }
+  };
+  tAviso = setTimeout(enviar, 400);
+}
 const ehMeu = (table, id) => { const t = meus.get(table + ":" + id); return !!t && Date.now() - t < 20000; };
 const emit = (detail) => window.dispatchEvent(new CustomEvent("portal-sync", { detail }));
 const ERROS = {
@@ -91,7 +105,6 @@ async function loadAll() {
 }
 
 /* lê só as partes que mudaram (economiza tráfego do Supabase) */
-const GRUPOS = { iniciativas: "inis", atividades: "tarefas", lancamentos: "lanc", ciclos: "ciclos", ciclo_etapas: "ciclos", chamados: "chamados", chamado_atividades: "chamados" };
 async function loadParcial(grupos) {
   if (!has()) return null;
   const pega = (t) => window.sb.from(t).select("*");
@@ -117,10 +130,11 @@ function diff(prev, cur) {
 }
 async function gravar(table, d, mapOut, rotulo) {
   marcaMeus(table, [...d.novos, ...d.alterados].map((x) => x.id));
+  if (d.novos.length || d.alterados.length) avisar("g", table);
   if (d.novos.length) await exec(window.sb.from(table).insert(d.novos.map(mapOut)), "Criar " + rotulo);
   if (d.alterados.length) await exec(window.sb.from(table).upsert(d.alterados.map(mapOut)), "Salvar " + rotulo);
 }
-const apagar = (table, ids, rotulo) => ids.length ? (marcaMeus(table, ids), exec(window.sb.from(table).delete().in("id", ids), "Excluir " + rotulo)) : null;
+const apagar = (table, ids, rotulo) => ids.length ? (marcaMeus(table, ids), avisar("g", table), exec(window.sb.from(table).delete().in("id", ids), "Excluir " + rotulo)) : null;
 
 const saveSimples = (table, mapOut, rotulo) => (prev, cur) => { if (!has()) return; const d = diff(prev, cur); if (!d.removidos.length && !d.novos.length && !d.alterados.length) return; return enfileirar(async () => { await apagar(table, d.removidos, rotulo); await gravar(table, d, mapOut, rotulo); }); };
 const saveComFilhos = (tPai, tFilho, kFilhos, mapPai, mapFilho, rPai, rFilho) => (prev, cur) => {
@@ -139,31 +153,40 @@ const saveTarefas = saveSimples("atividades", mapOutTarefa, "atividade");
 const saveLanc = saveSimples("lancamentos", mapOutLanc, "lançamento");
 const saveCiclos = saveComFilhos("ciclos", "ciclo_etapas", "etapas", mapOutCiclo, mapOutEtapa, "ciclo", "etapa");
 const saveChamados = saveComFilhos("chamados", "chamado_atividades", "atividades", mapOutChamado, mapOutChamAtiv, "chamado", "atividade do chamado");
-function saveConfig(chave, valor) { if (!has()) return; marcaMeus("app_config", [chave]); return enfileirar(() => exec(window.sb.from("app_config").upsert({ chave, valor }), "Salvar " + chave)); }
+function saveConfig(chave, valor) { if (!has()) return; marcaMeus("app_config", [chave]); avisar("c", chave); return enfileirar(() => exec(window.sb.from("app_config").upsert({ chave, valor }), "Salvar " + chave)); }
 
-// ---- tempo real: recarrega SÓ o que outra pessoa alterou; ignora o eco das próprias gravações;
-//      configurações (app_config) chegam prontas no aviso, sem nova leitura; aba escondida por 2 min desliga e relê ao voltar ----
+// ---- tempo real ECONÔMICO: quem grava manda um aviso curto ("mudaram as atividades"); as outras abas
+//      leem só aquela parte. Os dados NÃO trafegam pelo tempo real (era 78% do consumo).
+//      Exceção: chamado novo vindo do formulário público (chamado.html). Aba escondida por 2 min desliga e relê ao voltar. ----
 function subscribeAll(onRemoteChange) {
   if (!has()) return () => {};
-  const tables = ["iniciativas", "atividades", "lancamentos", "ciclos", "ciclo_etapas", "chamados", "chamado_atividades", "usuarios", "app_config"];
-  let channel = null, t0 = null, tHide = null, grupos = new Set(), cfg = {}, usuarios = false, desligado = false;
-  const disparar = () => {
+  let t0 = null, tHide = null, grupos = new Set(), chaves = new Set(), usuarios = false, desligado = false;
+  const disparar = async () => {
     if (pend || Date.now() - lastWrite < 1500) { t0 = setTimeout(disparar, 600); return; }
-    const g = [...grupos], c = cfg, u = usuarios; grupos = new Set(); cfg = {}; usuarios = false;
-    if (g.length || Object.keys(c).length || u) onRemoteChange({ grupos: g, cfg: c, usuarios: u });
+    const g = [...grupos], ks = [...chaves], u = usuarios; grupos = new Set(); chaves = new Set(); usuarios = false;
+    const cfg = {};
+    if (ks.length) {
+      const r = await window.sb.from("app_config").select("chave,valor").in("chave", ks);
+      if (r.error) { onRemoteChange({ tudo: true }); return; }
+      ks.forEach((k) => { cfg[k] = null; }); (r.data || []).forEach((x) => { cfg[x.chave] = x.valor; });
+    }
+    if (g.length || ks.length || u) onRemoteChange({ grupos: g, cfg, usuarios: u });
   };
   const agendar = () => { clearTimeout(t0); t0 = setTimeout(disparar, 600); };
-  const aoMudar = (table) => (ev) => {
-    const linha = ev.new && Object.keys(ev.new).length ? ev.new : ev.old || {};
-    const id = table === "app_config" ? linha.chave : linha.id;
-    if (id != null && ehMeu(table, id)) return;
-    if (table === "usuarios") usuarios = true;
-    else if (table === "app_config") { if (linha.chave) cfg[linha.chave] = ev.eventType === "DELETE" ? null : ev.new.valor; }
-    else grupos.add(GRUPOS[table]);
-    agendar();
+  const ligar = () => {
+    canal = window.sb.channel("portal-dho-avisos", { config: { broadcast: { self: false } } });
+    canal.on("broadcast", { event: "mudou" }, (m) => {
+      const p = (m && m.payload) || {};
+      (p.g || []).forEach((x) => x && grupos.add(x)); (p.c || []).forEach((x) => chaves.add(x)); if (p.u) usuarios = true;
+      agendar();
+    });
+    canal.on("postgres_changes", { event: "INSERT", schema: "public", table: "chamados" }, (ev) => {
+      if (ev.new && ehMeu("chamados", ev.new.id)) return;
+      grupos.add("chamados"); agendar();
+    });
+    canal.subscribe();
   };
-  const ligar = () => { channel = window.sb.channel("portal-dho-live"); tables.forEach((t) => channel.on("postgres_changes", { event: "*", schema: "public", table: t }, aoMudar(t))); channel.subscribe(); };
-  const desligar = () => { if (channel) { window.sb.removeChannel(channel); channel = null; } };
+  const desligar = () => { if (canal) { window.sb.removeChannel(canal); canal = null; } };
   const vis = () => {
     clearTimeout(tHide);
     if (document.hidden) tHide = setTimeout(() => { desligar(); desligado = true; }, 120000);
@@ -216,12 +239,14 @@ async function loadUsuarios() {
 }
 async function saveUsuarioFields(id, fields) {
   if (!has()) return {};
+  avisar("u");
   const r = await enfileirar(() => exec(window.sb.from("usuarios").update({ nome: fields.nome, cargo: fields.cargo, perfil: fields.perfil, ativo: fields.ativo }).eq("id", id), "Salvar usuário"));
   return r && r.error ? { error: maiuscula(msgErro(r.error)) } : {};
 }
 async function chamarAdmin(body) {
   if (!has()) return { error: "no-supabase" };
   const { data, error } = await window.sb.functions.invoke("admin-users", { body });
+  avisar("u");
   if (error) { let m = ""; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (e) {} return { error: m || maiuscula(traduz(error.message)) }; }
   return typeof data === "string" ? JSON.parse(data) : data;
 }
